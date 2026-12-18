@@ -1,0 +1,33 @@
+export const C = {
+  bg: "#F5F7F6",
+  surface: "#FFFFFF",
+  surfaceAlt: "#EFF4F2",
+  border: "#E1E8E5",
+  borderStrong: "#CBD6D2",
+  ink: "#132420",
+  inkSoft: "#3F524D",
+  slate: "#6B7C77",
+  primary: "#0F6B5C",
+  primaryDark: "#0A4F44",
+  primaryLight: "#E2F0EC",
+  primarySoft: "#CFE7E0",
+  amber: "#B5750A",
+  amberBg: "#FBEEDA",
+  coral: "#C1483D",
+  coralBg: "#FBE7E4",
+  blue: "#2C6E8F",
+  blueBg: "#E6F0F5",
+  purple: "#6B21A8",
+  purpleBg: "#F3E8FF",
+};
+
+export const inputStyle = {
+  width: "100%",
+  padding: "9px 12px",
+  borderRadius: 9,
+  border: `1px solid ${C.border}`,
+  fontSize: 14,
+  color: C.ink,
+  background: C.surface,
+  fontFamily: "Inter, sans-serif",
+};
