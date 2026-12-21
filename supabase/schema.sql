@@ -214,6 +214,7 @@ create table if not exists public.pacientes (
   medicaciones text default '',
   observaciones text default '',
   custom_data jsonb not null default '{}'::jsonb,
+  mapa_dolor jsonb not null default '[]'::jsonb,
   ultima_sesion date,
   proxima_sesion date,
   sesiones_realizadas integer not null default 0,

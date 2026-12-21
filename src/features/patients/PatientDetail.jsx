@@ -454,7 +454,14 @@ export function PatientDetail({
       </div>
 
       {activeTab === "Información General" && <InfoGeneral p={patient} patientConfig={patientConfig} />}
-      {activeTab === "Mapa de Dolor" && <MapaDolorTab patient={patient} pushToast={pushToast} />}
+      {activeTab === "Mapa de Dolor" && (
+        <MapaDolorTab
+          key={patient.id}
+          patient={patient}
+          onUpdatePatient={onUpdatePatient}
+          pushToast={pushToast}
+        />
+      )}
       {activeTab === "Evoluciones" && (
         <EvolucionesTab
           evoluciones={evoluciones}

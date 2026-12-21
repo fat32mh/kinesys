@@ -37,6 +37,7 @@ function mapPatient(row) {
     medicaciones: row.medicaciones || "",
     observaciones: row.observaciones || "",
     customData: row.custom_data || {},
+    mapaDolor: Array.isArray(row.mapa_dolor) ? row.mapa_dolor : [],
     ultimaSesion: row.ultima_sesion || "-",
     proximaSesion: row.proxima_sesion || "-",
     sesionesRealizadas: row.sesiones_realizadas ?? 0,
@@ -315,6 +316,7 @@ export const kinesysService = {
         medicaciones: p.medicaciones || "",
         observaciones: p.observaciones || "",
         custom_data: p.customData || {},
+        mapa_dolor: Array.isArray(p.mapaDolor) ? p.mapaDolor : [],
         avatar_color: p.avatarColor || "#0F6B5C",
       })
       .select()
@@ -342,6 +344,7 @@ export const kinesysService = {
         medicaciones: p.medicaciones || "",
         observaciones: p.observaciones || "",
         custom_data: p.customData || {},
+        mapa_dolor: Array.isArray(p.mapaDolor) ? p.mapaDolor : [],
       })
       .eq("id", p.id)
       .select()
