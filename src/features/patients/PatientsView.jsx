@@ -20,6 +20,7 @@ import { calcAge, estadoStyle, fmtDate, getTodayISO } from "../../utils/formatte
 import { Badge, EmptyPanel, Field, IconBtn, Modal } from "../../components/ui";
 import { PatientFormModal } from "./PatientFormModal";
 import { EvolucionFormModal } from "./EvolucionFormModal";
+import { SesionesBadge } from "./SesionesControl";
 
 function TurnoRapidoModal({ patient, onClose, onSave }) {
   const [f, setF] = useState({ fecha: getTodayISO(), hora: "10:00", tipo: "Control" });
@@ -148,23 +149,30 @@ function PatientRow({ p, onOpen, onEdit, onDelete, onNuevaEvolucion, onNuevoTurn
           </div>
         )}
 
-        <div
-          style={{
-            display: "inline-flex",
-            alignItems: "center",
-            gap: 10,
-            background: C.primaryLight,
-            borderRadius: 9,
-            padding: "6px 12px",
-            flexWrap: "wrap",
-          }}
-        >
-          <ShieldCheck size={14} color={C.primaryDark} />
-          <span style={{ fontSize: 12.5, fontWeight: 700, color: C.primaryDark }}>{p.obraSocial}</span>
-          <span style={{ width: 1, height: 12, background: C.primarySoft }} />
-          <span style={{ fontSize: 12.5, color: C.primaryDark }}>
-            N° afiliado: <b>{p.numeroAfiliado || "-"}</b>
-          </span>
+        <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
+          <div
+            style={{
+              display: "inline-flex",
+              alignItems: "center",
+              gap: 10,
+              background: C.primaryLight,
+              borderRadius: 9,
+              padding: "6px 12px",
+              flexWrap: "wrap",
+            }}
+          >
+            <ShieldCheck size={14} color={C.primaryDark} />
+            <span style={{ fontSize: 12.5, fontWeight: 700, color: C.primaryDark }}>{p.obraSocial}</span>
+            <span style={{ width: 1, height: 12, background: C.primarySoft }} />
+            <span style={{ fontSize: 12.5, color: C.primaryDark }}>
+              N° afiliado: <b>{p.numeroAfiliado || "-"}</b>
+            </span>
+          </div>
+          <SesionesBadge
+            realizadas={p.sesionesRealizadas}
+            autorizadas={p.sesionesAutorizadas}
+            vencimientoOrden={p.vencimientoOrden}
+          />
         </div>
       </div>
 

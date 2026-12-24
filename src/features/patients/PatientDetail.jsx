@@ -8,6 +8,7 @@ import { PatientFormModal } from "./PatientFormModal";
 import { EvolucionFormModal } from "./EvolucionFormModal";
 import { MapaDolorTab } from "./MapaDolorTab";
 import { DocumentoFormModal } from "./DocumentoFormModal";
+import { SesionesBadge, SesionesControlCard } from "./SesionesControl";
 import { FacturaFormModal } from "../facturacion/FacturaFormModal";
 
 function InfoRow({ label, value }) {
@@ -19,42 +20,55 @@ function InfoRow({ label, value }) {
   );
 }
 
-function InfoGeneral({ p, patientConfig }) {
+function InfoGeneral({ p, patientConfig, onUpdatePatient, pushToast }) {
   const hidden = new Set(patientConfig.hiddenFields || []);
   const customFields = patientConfig.customFields || [];
 
   return (
-    <div className="kf-grid-2col" style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 20 }}>
-      <div style={{ background: C.surface, border: `1px solid ${C.border}`, borderRadius: 14, padding: 20 }}>
-        <h4 className="kf-display" style={{ margin: "0 0 6px", fontSize: 14.5, color: C.ink }}>
-          Datos personales y contacto
-        </h4>
-        <InfoRow label="Nombre completo" value={`${p.nombre} ${p.apellido}`} />
-        {!hidden.has("fechaNacimiento") && (
-          <>
-            <InfoRow label="Edad" value={`${calcAge(p.fechaNacimiento)} años`} />
-            <InfoRow label="Fecha de nacimiento" value={fmtDate(p.fechaNacimiento)} />
-          </>
-        )}
-        {!hidden.has("dni") && <InfoRow label="DNI" value={p.dni} />}
-        {!hidden.has("telefono") && <InfoRow label="Teléfono" value={p.telefono} />}
-        {!hidden.has("domicilio") && <InfoRow label="Domicilio" value={p.domicilio} />}
-        {!hidden.has("contactoEmergencia") && <InfoRow label="Contacto de emergencia" value={p.contactoEmergencia} />}
-      </div>
-      <div style={{ background: C.surface, border: `1px solid ${C.border}`, borderRadius: 14, padding: 20 }}>
-        <h4 className="kf-display" style={{ margin: "0 0 6px", fontSize: 14.5, color: C.ink }}>
-          Clínico y facturación
-        </h4>
-        <InfoRow label="Obra social" value={p.obraSocial} />
-        {!hidden.has("numeroAfiliado") && <InfoRow label="N° de afiliado" value={p.numeroAfiliado} />}
-        {!hidden.has("diagnostico") && <InfoRow label="Diagnóstico" value={p.diagnostico} />}
-        {!hidden.has("antecedentes") && <InfoRow label="Antecedentes" value={p.antecedentes} />}
-        {!hidden.has("medicaciones") && <InfoRow label="Medicaciones" value={p.medicaciones} />}
-        {!hidden.has("observaciones") && <InfoRow label="Observaciones" value={p.observaciones} />}
-        <InfoRow label="Estado" value={<Badge estado={p.estado}>{p.estado}</Badge>} />
-        {customFields.map((cf) => (
-          <InfoRow key={cf.id} label={cf.label} value={(p.customData || {})[cf.id] || "-"} />
-        ))}
+    <div>
+      <SesionesControlCard patient={p} onUpdatePatient={onUpdatePatient} pushToast={pushToast} />
+      <div className="kf-grid-2col" style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 20 }}>
+        <div style={{ background: C.surface, border: `1px solid ${C.border}`, borderRadius: 14, padding: 20 }}>
+          <h4 className="kf-display" style={{ margin: "0 0 6px", fontSize: 14.5, color: C.ink }}>
+            Datos personales y contacto
+          </h4>
+          <InfoRow label="Nombre completo" value={`${p.nombre} ${p.apellido}`} />
+          {!hidden.has("fechaNacimiento") && (
+            <>
+              <InfoRow label="Edad" value={`${calcAge(p.fechaNacimiento)} años`} />
+              <InfoRow label="Fecha de nacimiento" value={fmtDate(p.fechaNacimiento)} />
+            </>
+          )}
+          {!hidden.has("dni") && <InfoRow label="DNI" value={p.dni} />}
+          {!hidden.has("telefono") && <InfoRow label="Teléfono" value={p.telefono} />}
+          {!hidden.has("domicilio") && <InfoRow label="Domicilio" value={p.domicilio} />}
+          {!hidden.has("contactoEmergencia") && <InfoRow label="Contacto de emergencia" value={p.contactoEmergencia} />}
+        </div>
+        <div style={{ background: C.surface, border: `1px solid ${C.border}`, borderRadius: 14, padding: 20 }}>
+          <h4 className="kf-display" style={{ margin: "0 0 6px", fontSize: 14.5, color: C.ink }}>
+            Clínico y facturación
+          </h4>
+          <InfoRow label="Obra social" value={p.obraSocial} />
+          {!hidden.has("numeroAfiliado") && <InfoRow label="N° de afiliado" value={p.numeroAfiliado} />}
+          <InfoRow
+            label="Sesiones (orden)"
+            value={
+              p.sesionesAutorizadas > 0
+                ? `${p.sesionesRealizadas || 0} / ${p.sesionesAutorizadas}`
+                : `${p.sesionesRealizadas || 0} realizadas`
+            }
+          />
+          {p.numeroAutorizacion && <InfoRow label="N° de autorización" value={p.numeroAutorizacion} />}
+          {p.vencimientoOrden && <InfoRow label="Vencimiento de orden" value={fmtDate(p.vencimientoOrden)} />}
+          {!hidden.has("diagnostico") && <InfoRow label="Diagnóstico" value={p.diagnostico} />}
+          {!hidden.has("antecedentes") && <InfoRow label="Antecedentes" value={p.antecedentes} />}
+          {!hidden.has("medicaciones") && <InfoRow label="Medicaciones" value={p.medicaciones} />}
+          {!hidden.has("observaciones") && <InfoRow label="Observaciones" value={p.observaciones} />}
+          <InfoRow label="Estado" value={<Badge estado={p.estado}>{p.estado}</Badge>} />
+          {customFields.map((cf) => (
+            <InfoRow key={cf.id} label={cf.label} value={(p.customData || {})[cf.id] || "-"} />
+          ))}
+        </div>
       </div>
     </div>
   );
@@ -400,6 +414,11 @@ export function PatientDetail({
                 {patient.nombre} {patient.apellido}
               </h1>
               <Badge estado={patient.estado}>{patient.estado}</Badge>
+              <SesionesBadge
+                realizadas={patient.sesionesRealizadas}
+                autorizadas={patient.sesionesAutorizadas}
+                vencimientoOrden={patient.vencimientoOrden}
+              />
             </div>
             <p style={{ margin: "3px 0 0", fontSize: 13, color: C.slate }}>
               {patient.diagnostico || "Sin diagnóstico"} · {calcAge(patient.fechaNacimiento)} años · {patient.obraSocial} (N° {patient.numeroAfiliado || "-"})
@@ -453,7 +472,14 @@ export function PatientDetail({
         ))}
       </div>
 
-      {activeTab === "Información General" && <InfoGeneral p={patient} patientConfig={patientConfig} />}
+      {activeTab === "Información General" && (
+        <InfoGeneral
+          p={patient}
+          patientConfig={patientConfig}
+          onUpdatePatient={onUpdatePatient}
+          pushToast={pushToast}
+        />
+      )}
       {activeTab === "Mapa de Dolor" && (
         <MapaDolorTab
           key={patient.id}

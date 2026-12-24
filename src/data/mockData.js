@@ -79,7 +79,10 @@ export const PACIENTES_INIT = [
     observaciones: "Responde bien a terapia manual + core.",
     ultimaSesion: addDays(TODAY, -3),
     proximaSesion: addDays(TODAY, 2),
-    sesionesRealizadas: 18,
+    sesionesRealizadas: 8,
+    sesionesAutorizadas: 10,
+    numeroAutorizacion: "OSDE-88412",
+    vencimientoOrden: addDays(TODAY, 25),
     avatarColor: C.primary,
   },
   {
@@ -101,7 +104,10 @@ export const PACIENTES_INIT = [
     observaciones: "Fase de fortalecimiento, buena adherencia.",
     ultimaSesion: addDays(TODAY, -1),
     proximaSesion: addDays(TODAY, 1),
-    sesionesRealizadas: 9,
+    sesionesRealizadas: 4,
+    sesionesAutorizadas: 10,
+    numeroAutorizacion: "IOMA-55109",
+    vencimientoOrden: addDays(TODAY, 18),
     avatarColor: C.blue,
   },
 ];

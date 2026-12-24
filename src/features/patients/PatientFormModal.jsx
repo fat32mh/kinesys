@@ -23,6 +23,10 @@ export function PatientFormModal({
       diagnostico: "",
       obraSocial: obrasSociales[0] || "Particular",
       numeroAfiliado: "",
+      sesionesAutorizadas: 10,
+      sesionesRealizadas: 0,
+      numeroAutorizacion: "",
+      vencimientoOrden: "",
       estado: "Activo",
       contactoEmergencia: "",
       antecedentes: "",
@@ -58,7 +62,11 @@ export function PatientFormModal({
       setError("Nombre y apellido son obligatorios.");
       return;
     }
-    onSave(f);
+    onSave({
+      ...f,
+      sesionesAutorizadas: Math.max(0, Number(f.sesionesAutorizadas || 0)),
+      sesionesRealizadas: Math.max(0, Number(f.sesionesRealizadas || 0)),
+    });
   }
 
   return (
@@ -174,6 +182,41 @@ export function PatientFormModal({
               <input style={inputStyle} value={f.numeroAfiliado} onChange={set("numeroAfiliado")} />
             </Field>
           )}
+          <Field label="Sesiones autorizadas (orden)">
+            <input
+              type="number"
+              min="0"
+              style={inputStyle}
+              value={f.sesionesAutorizadas ?? 0}
+              onChange={set("sesionesAutorizadas")}
+              placeholder="Ej: 10"
+            />
+          </Field>
+          <Field label="Sesiones realizadas">
+            <input
+              type="number"
+              min="0"
+              style={inputStyle}
+              value={f.sesionesRealizadas ?? 0}
+              onChange={set("sesionesRealizadas")}
+            />
+          </Field>
+          <Field label="N° de autorización / orden">
+            <input
+              style={inputStyle}
+              value={f.numeroAutorizacion || ""}
+              onChange={set("numeroAutorizacion")}
+              placeholder="Opcional"
+            />
+          </Field>
+          <Field label="Vencimiento de orden">
+            <input
+              type="date"
+              style={inputStyle}
+              value={f.vencimientoOrden || ""}
+              onChange={set("vencimientoOrden")}
+            />
+          </Field>
           {!hidden.has("diagnostico") && (
             <Field label="Diagnóstico">
               <input style={inputStyle} value={f.diagnostico} onChange={set("diagnostico")} />

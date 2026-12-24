@@ -41,6 +41,9 @@ function mapPatient(row) {
     ultimaSesion: row.ultima_sesion || "-",
     proximaSesion: row.proxima_sesion || "-",
     sesionesRealizadas: row.sesiones_realizadas ?? 0,
+    sesionesAutorizadas: row.sesiones_autorizadas ?? 0,
+    numeroAutorizacion: row.numero_autorizacion || "",
+    vencimientoOrden: row.vencimiento_orden || "",
     avatarColor: row.avatar_color || "#0F6B5C",
   };
 }
@@ -317,6 +320,10 @@ export const kinesysService = {
         observaciones: p.observaciones || "",
         custom_data: p.customData || {},
         mapa_dolor: Array.isArray(p.mapaDolor) ? p.mapaDolor : [],
+        sesiones_realizadas: Math.max(0, Number(p.sesionesRealizadas || 0)),
+        sesiones_autorizadas: Math.max(0, Number(p.sesionesAutorizadas || 0)),
+        numero_autorizacion: p.numeroAutorizacion || "",
+        vencimiento_orden: p.vencimientoOrden || null,
         avatar_color: p.avatarColor || "#0F6B5C",
       })
       .select()
@@ -345,6 +352,11 @@ export const kinesysService = {
         observaciones: p.observaciones || "",
         custom_data: p.customData || {},
         mapa_dolor: Array.isArray(p.mapaDolor) ? p.mapaDolor : [],
+        sesiones_realizadas: Math.max(0, Number(p.sesionesRealizadas || 0)),
+        sesiones_autorizadas: Math.max(0, Number(p.sesionesAutorizadas || 0)),
+        numero_autorizacion: p.numeroAutorizacion || "",
+        vencimiento_orden: p.vencimientoOrden || null,
+        ultima_sesion: p.ultimaSesion && p.ultimaSesion !== "-" ? p.ultimaSesion : null,
       })
       .eq("id", p.id)
       .select()

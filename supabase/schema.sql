@@ -218,6 +218,9 @@ create table if not exists public.pacientes (
   ultima_sesion date,
   proxima_sesion date,
   sesiones_realizadas integer not null default 0,
+  sesiones_autorizadas integer not null default 0,
+  numero_autorizacion text default '',
+  vencimiento_orden date,
   avatar_color text not null default '#0F6B5C',
   created_at timestamptz not null default now()
 );
