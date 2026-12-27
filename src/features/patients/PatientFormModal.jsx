@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { PlusCircle } from "lucide-react";
+import { PlusCircle, Trash2 } from "lucide-react";
 import { C, inputStyle } from "../../theme/tokens";
 import { DEFAULT_PATIENT_CONFIG } from "../../data/patientConfig";
 import { Field, Modal } from "../../components/ui";
@@ -21,6 +21,7 @@ export function PatientFormModal({
       telefono: "",
       domicilio: "",
       diagnostico: "",
+      medicoDerivante: "",
       obraSocial: obrasSociales[0] || "Particular",
       numeroAfiliado: "",
       sesionesAutorizadas: 10,
@@ -30,6 +31,8 @@ export function PatientFormModal({
       estado: "Activo",
       contactoEmergencia: "",
       antecedentes: "",
+      antecedentesExtra: [],
+      actividadFisica: "",
       medicaciones: "",
       observaciones: "",
       customData: {},
@@ -47,6 +50,32 @@ export function PatientFormModal({
   const setCustom = (id) => (e) =>
     setF({ ...f, customData: { ...(f.customData || {}), [id]: e.target.value } });
 
+  function handleAddAntecedente() {
+    setF((prev) => ({
+      ...prev,
+      antecedentesExtra: [
+        ...(prev.antecedentesExtra || []),
+        { id: `ant_${Date.now()}`, tipo: "Traumatológico", detalle: "" },
+      ],
+    }));
+  }
+
+  function handleUpdateAntecedente(id, patch) {
+    setF((prev) => ({
+      ...prev,
+      antecedentesExtra: (prev.antecedentesExtra || []).map((a) =>
+        a.id === id ? { ...a, ...patch } : a
+      ),
+    }));
+  }
+
+  function handleRemoveAntecedente(id) {
+    setF((prev) => ({
+      ...prev,
+      antecedentesExtra: (prev.antecedentesExtra || []).filter((a) => a.id !== id),
+    }));
+  }
+
   function handleAgregarObraSocial() {
     const osClean = nuevaOSNombre.trim();
     if (!osClean) return;
@@ -62,8 +91,13 @@ export function PatientFormModal({
       setError("Nombre y apellido son obligatorios.");
       return;
     }
+    const cleanedAntecedentesExtra = (f.antecedentesExtra || [])
+      .map((a) => ({ ...a, tipo: (a.tipo || "").trim(), detalle: (a.detalle || "").trim() }))
+      .filter((a) => a.tipo || a.detalle);
+
     onSave({
       ...f,
+      antecedentesExtra: cleanedAntecedentesExtra,
       sesionesAutorizadas: Math.max(0, Number(f.sesionesAutorizadas || 0)),
       sesionesRealizadas: Math.max(0, Number(f.sesionesRealizadas || 0)),
     });
@@ -222,6 +256,16 @@ export function PatientFormModal({
               <input style={inputStyle} value={f.diagnostico} onChange={set("diagnostico")} />
             </Field>
           )}
+          {!hidden.has("medicoDerivante") && (
+            <Field label="Médico derivante">
+              <input
+                style={inputStyle}
+                value={f.medicoDerivante || ""}
+                onChange={set("medicoDerivante")}
+                placeholder="Ej: Dr. Martín López (Traumatólogo)"
+              />
+            </Field>
+          )}
           <Field label="Estado">
             <select style={inputStyle} value={f.estado} onChange={set("estado")}>
               <option>Activo</option>
@@ -242,8 +286,109 @@ export function PatientFormModal({
               </Field>
             )}
             {!hidden.has("antecedentes") && (
-              <Field label="Antecedentes">
-                <textarea style={{ ...inputStyle, minHeight: 56 }} value={f.antecedentes} onChange={set("antecedentes")} />
+              <div style={{ marginBottom: 14 }}>
+                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 6, gap: 8 }}>
+                  <span style={{ fontSize: 12.5, fontWeight: 600, color: C.inkSoft }}>Antecedentes</span>
+                  <button
+                    type="button"
+                    onClick={handleAddAntecedente}
+                    style={{
+                      padding: "4px 10px",
+                      borderRadius: 8,
+                      border: `1px solid ${C.border}`,
+                      background: C.surfaceAlt,
+                      color: C.primary,
+                      fontSize: 12,
+                      fontWeight: 600,
+                      cursor: "pointer",
+                      display: "flex",
+                      alignItems: "center",
+                      gap: 4,
+                    }}
+                  >
+                    <PlusCircle size={13} /> Agregar antecedente
+                  </button>
+                </div>
+                <textarea
+                  style={{ ...inputStyle, minHeight: 54 }}
+                  value={f.antecedentes}
+                  onChange={set("antecedentes")}
+                  placeholder="Antecedentes generales..."
+                />
+
+                <datalist id="tipos-antecedente">
+                  <option value="Traumatológico" />
+                  <option value="Quirúrgico" />
+                  <option value="Patológico / Clínico" />
+                  <option value="Alergias" />
+                  <option value="Familiar" />
+                  <option value="Deportivo" />
+                </datalist>
+
+                {(f.antecedentesExtra || []).length > 0 && (
+                  <div style={{ display: "flex", flexDirection: "column", gap: 8, marginTop: 10 }}>
+                    {(f.antecedentesExtra || []).map((ant) => (
+                      <div
+                        key={ant.id}
+                        style={{
+                          background: C.surfaceAlt,
+                          border: `1px solid ${C.border}`,
+                          borderRadius: 10,
+                          padding: 10,
+                          display: "flex",
+                          flexDirection: "column",
+                          gap: 8,
+                        }}
+                      >
+                        <div style={{ display: "flex", gap: 8, alignItems: "center" }}>
+                          <input
+                            list="tipos-antecedente"
+                            style={{ ...inputStyle, flex: 1, padding: "7px 10px", fontSize: 13 }}
+                            value={ant.tipo}
+                            onChange={(e) => handleUpdateAntecedente(ant.id, { tipo: e.target.value })}
+                            placeholder="Tipo (ej: Traumatológico, Quirúrgico...)"
+                          />
+                          <button
+                            type="button"
+                            title="Quitar antecedente"
+                            onClick={() => handleRemoveAntecedente(ant.id)}
+                            style={{
+                              border: `1px solid ${C.border}`,
+                              background: C.surface,
+                              color: C.coral,
+                              borderRadius: 8,
+                              width: 32,
+                              height: 32,
+                              display: "flex",
+                              alignItems: "center",
+                              justifyContent: "center",
+                              cursor: "pointer",
+                              flexShrink: 0,
+                            }}
+                          >
+                            <Trash2 size={14} />
+                          </button>
+                        </div>
+                        <textarea
+                          style={{ ...inputStyle, minHeight: 44, padding: "7px 10px", fontSize: 13 }}
+                          value={ant.detalle}
+                          onChange={(e) => handleUpdateAntecedente(ant.id, { detalle: e.target.value })}
+                          placeholder="Detalle del antecedente..."
+                        />
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+            )}
+            {!hidden.has("actividadFisica") && (
+              <Field label="Actividad física">
+                <textarea
+                  style={{ ...inputStyle, minHeight: 50 }}
+                  value={f.actividadFisica || ""}
+                  onChange={set("actividadFisica")}
+                  placeholder="Ej: Natación 2 veces/semana, caminatas diarias, gimnasio, sedentario..."
+                />
               </Field>
             )}
             {!hidden.has("observaciones") && (

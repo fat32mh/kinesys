@@ -7,6 +7,7 @@ import { FacturaFormModal } from "./FacturaFormModal";
 
 export function FacturacionView({
   pacientes,
+  turnos = [],
   facturas,
   obrasSociales,
   onSaveFactura,
@@ -116,7 +117,7 @@ export function FacturacionView({
         <table style={{ width: "100%", borderCollapse: "collapse", fontSize: 13.5, minWidth: 680 }}>
           <thead>
             <tr style={{ background: C.surfaceAlt, textAlign: "left" }}>
-              {["Paciente", "Obra social", "N° afiliado", "Mes", "Sesiones", "Importe", "Estado", "Acciones"].map((h) => (
+              {["Paciente", "Obra social", "Mes", "Sesiones / Fechas", "Valor u.", "Total", "Estado", "Acciones"].map((h) => (
                 <th key={h} style={{ padding: "11px 16px", fontWeight: 600, color: C.inkSoft, fontSize: 12.5 }}>
                   {h}
                 </th>
@@ -129,13 +130,23 @@ export function FacturacionView({
               return (
                 <tr key={f.id} style={{ borderTop: `1px solid ${C.border}` }}>
                   <td style={{ padding: "11px 16px", fontWeight: 600, color: C.ink }}>
-                    {p ? `${p.nombre} ${p.apellido}` : "Paciente eliminado"}
+                    <div>{p ? `${p.nombre} ${p.apellido}` : "Paciente eliminado"}</div>
+                    {p?.numeroAfiliado && (
+                      <div style={{ fontSize: 11.5, color: C.slate, fontWeight: 400 }}>Afil. {p.numeroAfiliado}</div>
+                    )}
                   </td>
                   <td style={{ padding: "11px 16px", color: C.inkSoft }}>{p?.obraSocial || "-"}</td>
-                  <td style={{ padding: "11px 16px", color: C.inkSoft }}>{p?.numeroAfiliado || "-"}</td>
                   <td style={{ padding: "11px 16px", color: C.inkSoft }}>{f.mes}</td>
-                  <td style={{ padding: "11px 16px", color: C.inkSoft }}>{f.sesiones}</td>
-                  <td style={{ padding: "11px 16px", color: C.ink, fontWeight: 600 }}>{fmtMoney(f.importe)}</td>
+                  <td style={{ padding: "11px 16px", color: C.inkSoft }}>
+                    <div style={{ fontWeight: 600, color: C.ink }}>{f.sesiones}</div>
+                    {f.fechasSesiones && (
+                      <div style={{ fontSize: 11.5, color: C.slate, maxWidth: 220 }}>{f.fechasSesiones}</div>
+                    )}
+                  </td>
+                  <td style={{ padding: "11px 16px", color: C.inkSoft }}>
+                    {f.valorSesion > 0 ? fmtMoney(f.valorSesion) : "-"}
+                  </td>
+                  <td style={{ padding: "11px 16px", color: C.ink, fontWeight: 700 }}>{fmtMoney(f.importe)}</td>
                   <td style={{ padding: "11px 16px" }}>
                     <Badge estado={f.estado}>{f.estado}</Badge>
                   </td>
@@ -183,6 +194,7 @@ export function FacturacionView({
         <FacturaFormModal
           initial={modal.type === "editar" ? modal.factura : null}
           pacientes={pacientes}
+          turnos={turnos}
           onClose={() => setModal(null)}
           onSave={async (data) => {
             await onSaveFactura(data, modal.type === "editar");

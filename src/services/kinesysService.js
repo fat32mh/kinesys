@@ -29,11 +29,14 @@ function mapPatient(row) {
     telefono: row.telefono || "",
     domicilio: row.domicilio || "",
     diagnostico: row.diagnostico || "",
+    medicoDerivante: row.medico_derivante || "",
     obraSocial: row.obra_social || "Particular",
     numeroAfiliado: row.numero_afiliado || "",
     estado: row.estado || "Activo",
     contactoEmergencia: row.contacto_emergencia || "",
     antecedentes: row.antecedentes || "",
+    antecedentesExtra: Array.isArray(row.antecedentes_extra) ? row.antecedentes_extra : [],
+    actividadFisica: row.actividad_fisica || "",
     medicaciones: row.medicaciones || "",
     observaciones: row.observaciones || "",
     customData: row.custom_data || {},
@@ -83,6 +86,8 @@ function mapFactura(row) {
     pacienteId: row.paciente_id,
     mes: row.mes,
     sesiones: row.sesiones,
+    valorSesion: row.valor_sesion ?? (row.sesiones > 0 ? Math.round((row.importe || 0) / row.sesiones) : 0),
+    fechasSesiones: row.fechas_sesiones || "",
     importe: row.importe,
     estado: row.estado,
   };
@@ -311,11 +316,14 @@ export const kinesysService = {
         telefono: p.telefono || "",
         domicilio: p.domicilio || "",
         diagnostico: p.diagnostico || "",
+        medico_derivante: p.medicoDerivante || "",
         obra_social: p.obraSocial || "Particular",
         numero_afiliado: p.numeroAfiliado || "",
         estado: p.estado || "Activo",
         contacto_emergencia: p.contactoEmergencia || "",
         antecedentes: p.antecedentes || "",
+        antecedentes_extra: Array.isArray(p.antecedentesExtra) ? p.antecedentesExtra : [],
+        actividad_fisica: p.actividadFisica || "",
         medicaciones: p.medicaciones || "",
         observaciones: p.observaciones || "",
         custom_data: p.customData || {},
@@ -343,11 +351,14 @@ export const kinesysService = {
         telefono: p.telefono || "",
         domicilio: p.domicilio || "",
         diagnostico: p.diagnostico || "",
+        medico_derivante: p.medicoDerivante || "",
         obra_social: p.obraSocial || "Particular",
         numero_afiliado: p.numeroAfiliado || "",
         estado: p.estado || "Activo",
         contacto_emergencia: p.contactoEmergencia || "",
         antecedentes: p.antecedentes || "",
+        antecedentes_extra: Array.isArray(p.antecedentesExtra) ? p.antecedentesExtra : [],
+        actividad_fisica: p.actividadFisica || "",
         medicaciones: p.medicaciones || "",
         observaciones: p.observaciones || "",
         custom_data: p.customData || {},
@@ -443,14 +454,19 @@ export const kinesysService = {
   },
 
   async createFactura(profesionalId, f) {
+    const sesiones = Math.max(0, Number(f.sesiones || 0));
+    const valorSesion = Math.max(0, Number(f.valorSesion || 0));
+    const importe = valorSesion > 0 ? sesiones * valorSesion : Math.max(0, Number(f.importe || 0));
     const { data, error } = await supabase
       .from("facturas")
       .insert({
         profesional_id: profesionalId,
         paciente_id: f.pacienteId,
         mes: f.mes,
-        sesiones: Number(f.sesiones),
-        importe: Number(f.importe),
+        sesiones,
+        valor_sesion: valorSesion,
+        fechas_sesiones: f.fechasSesiones || "",
+        importe,
         estado: f.estado || "Pendiente",
       })
       .select()
@@ -460,12 +476,17 @@ export const kinesysService = {
   },
 
   async updateFactura(f) {
+    const sesiones = Math.max(0, Number(f.sesiones || 0));
+    const valorSesion = Math.max(0, Number(f.valorSesion || 0));
+    const importe = valorSesion > 0 ? sesiones * valorSesion : Math.max(0, Number(f.importe || 0));
     const { data, error } = await supabase
       .from("facturas")
       .update({
         mes: f.mes,
-        sesiones: Number(f.sesiones),
-        importe: Number(f.importe),
+        sesiones,
+        valor_sesion: valorSesion,
+        fechas_sesiones: f.fechasSesiones || "",
+        importe,
         estado: f.estado,
       })
       .eq("id", f.id)

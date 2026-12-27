@@ -16,9 +16,11 @@ export const CONFIGURABLE_PATIENT_FIELDS = [
   { key: "domicilio", label: "Domicilio" },
   { key: "numeroAfiliado", label: "N° de afiliado" },
   { key: "diagnostico", label: "Diagnóstico" },
+  { key: "medicoDerivante", label: "Médico derivante" },
   { key: "medicaciones", label: "Medicaciones" },
   { key: "contactoEmergencia", label: "Contacto de emergencia" },
   { key: "antecedentes", label: "Antecedentes" },
+  { key: "actividadFisica", label: "Actividad física" },
   { key: "observaciones", label: "Observaciones" },
 ];
 

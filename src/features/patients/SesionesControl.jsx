@@ -136,7 +136,7 @@ export function SesionesBadge({ realizadas = 0, autorizadas = 0, vencimientoOrde
   );
 }
 
-export function SesionesControlCard({ patient, onUpdatePatient, pushToast }) {
+export function SesionesControlCard({ patient, validTurnosCount, onUpdatePatient, pushToast }) {
   const [saving, setSaving] = useState(false);
   const [modalOpen, setModalOpen] = useState(false);
 
@@ -253,6 +253,7 @@ export function SesionesControlCard({ patient, onUpdatePatient, pushToast }) {
               {patient.obraSocial}
               {patient.numeroAutorizacion ? ` · Orden N° ${patient.numeroAutorizacion}` : ""}
               {patient.vencimientoOrden ? ` · Vence ${fmtDate(patient.vencimientoOrden)}` : ""}
+              {typeof validTurnosCount === "number" ? ` · ${validTurnosCount} turnos válidos en agenda` : ""}
             </p>
           </div>
         </div>
@@ -350,7 +351,55 @@ export function SesionesControlCard({ patient, onUpdatePatient, pushToast }) {
           <div style={{ display: "flex", justifyContent: "space-between", marginTop: 6, fontSize: 11.5, color: C.slate }}>
             <span>Progreso de la orden médica</span>
             <b>{st.pct}%</b>
-          </div>
+          </div> 
+        </div>
+      )}
+
+      {typeof validTurnosCount === "number" && validTurnosCount !== st.done && (
+        <div
+          style={{
+            marginTop: 10,
+            padding: "8px 12px",
+            borderRadius: 9,
+            background: C.surfaceAlt,
+            display: "flex",
+            justifyContent: "space-between",
+            alignItems: "center",
+            gap: 10,
+            flexWrap: "wrap",
+            fontSize: 12,
+            color: C.inkSoft,
+          }}
+        >
+          <span>
+            En agenda hay <b>{validTurnosCount}</b> {validTurnosCount === 1 ? "turno válido" : "turnos válidos"} (excluyendo ausentes/cancelados).
+          </span>
+          <button
+            type="button"
+            disabled={saving}
+            onClick={async () => {
+              if (!onUpdatePatient) return;
+              setSaving(true);
+              try {
+                await onUpdatePatient({ ...patient, sesionesRealizadas: validTurnosCount });
+                pushToast?.(`Contador sincronizado con agenda (${validTurnosCount}).`);
+              } finally {
+                setSaving(false);
+              }
+            }}
+            style={{
+              border: `1px solid ${C.border}`,
+              background: C.surface,
+              color: C.primary,
+              borderRadius: 7,
+              padding: "4px 10px",
+              fontSize: 12,
+              fontWeight: 600,
+              cursor: "pointer",
+            }}
+          >
+            Sincronizar ({validTurnosCount})
+          </button>
         </div>
       )}
 

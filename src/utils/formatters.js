@@ -1,5 +1,7 @@
 import { C } from "../theme/tokens";
 
+const DIAS_CORTO = ["Dom", "Lun", "Mar", "Mié", "Jue", "Vie", "Sáb"];
+
 export function getTodayISO() {
   return new Date().toISOString().slice(0, 10);
 }
@@ -7,14 +9,14 @@ export function getTodayISO() {
 export const TODAY = getTodayISO();
 
 export function addDays(dateStr, days) {
-  const d = new Date(`${dateStr}T00:00:00`);
+  const d = new Date(`${dateStr}T12:00:00`);
   d.setDate(d.getDate() + days);
   return d.toISOString().slice(0, 10);
 }
 
 export function calcAge(fechaNacimiento) {
   if (!fechaNacimiento) return "-";
-  const bd = new Date(`${fechaNacimiento}T00:00:00`);
+  const bd = new Date(`${fechaNacimiento}T12:00:00`);
   if (Number.isNaN(bd.getTime())) return "-";
   const now = new Date();
   let age = now.getFullYear() - bd.getFullYear();
@@ -29,6 +31,26 @@ export function fmtDate(iso) {
   if (parts.length !== 3) return iso;
   const [y, m, d] = parts;
   return `${d}/${m}/${y}`;
+}
+
+export function fmtDateWithWeekday(iso, includeYear = true) {
+  if (!iso || iso === "-") return "-";
+  const parts = iso.split("-");
+  if (parts.length !== 3) return iso;
+  const d = new Date(`${iso}T12:00:00`);
+  if (Number.isNaN(d.getTime())) return fmtDate(iso);
+  const weekday = DIAS_CORTO[d.getDay()];
+  const [y, m, day] = parts;
+  return includeYear ? `${weekday} ${day}/${m}/${y}` : `${weekday} ${day}/${m}`;
+}
+
+export function isTurnoValidoParaSesion(turno) {
+  if (!turno) return false;
+  return turno.estado !== "Cancelado" && turno.estado !== "Ausente";
+}
+
+export function countValidTurnos(turnos = []) {
+  return turnos.filter(isTurnoValidoParaSesion).length;
 }
 
 export function fmtMoney(n) {

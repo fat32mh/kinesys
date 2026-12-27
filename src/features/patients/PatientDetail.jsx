@@ -1,7 +1,15 @@
-import { useState } from "react";
-import { ArrowLeft, Download, FolderOpen, Image as ImageIcon, Pencil, Plus, Printer, Trash2 } from "lucide-react";
-import { C } from "../../theme/tokens";
-import { calcAge, fmtDate, fmtMoney, getTodayISO } from "../../utils/formatters";
+import { useMemo, useState } from "react";
+import { ArrowLeft, CalendarDays, Download, FolderOpen, Image as ImageIcon, Pencil, Plus, Printer, Trash2 } from "lucide-react";
+import { C, inputStyle } from "../../theme/tokens";
+import {
+  calcAge,
+  countValidTurnos,
+  fmtDate,
+  fmtDateWithWeekday,
+  fmtMoney,
+  getTodayISO,
+  isTurnoValidoParaSesion,
+} from "../../utils/formatters";
 import { DEFAULT_PATIENT_CONFIG } from "../../data/patientConfig";
 import { Badge, EmptyPanel, IconBtn, Modal } from "../../components/ui";
 import { PatientFormModal } from "./PatientFormModal";
@@ -20,13 +28,18 @@ function InfoRow({ label, value }) {
   );
 }
 
-function InfoGeneral({ p, patientConfig, onUpdatePatient, pushToast }) {
+function InfoGeneral({ p, patientConfig, validTurnosCount, onUpdatePatient, pushToast }) {
   const hidden = new Set(patientConfig.hiddenFields || []);
   const customFields = patientConfig.customFields || [];
 
   return (
     <div>
-      <SesionesControlCard patient={p} onUpdatePatient={onUpdatePatient} pushToast={pushToast} />
+      <SesionesControlCard
+        patient={p}
+        validTurnosCount={validTurnosCount}
+        onUpdatePatient={onUpdatePatient}
+        pushToast={pushToast}
+      />
       <div className="kf-grid-2col" style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 20 }}>
         <div style={{ background: C.surface, border: `1px solid ${C.border}`, borderRadius: 14, padding: 20 }}>
           <h4 className="kf-display" style={{ margin: "0 0 6px", fontSize: 14.5, color: C.ink }}>
@@ -61,7 +74,17 @@ function InfoGeneral({ p, patientConfig, onUpdatePatient, pushToast }) {
           {p.numeroAutorizacion && <InfoRow label="N° de autorización" value={p.numeroAutorizacion} />}
           {p.vencimientoOrden && <InfoRow label="Vencimiento de orden" value={fmtDate(p.vencimientoOrden)} />}
           {!hidden.has("diagnostico") && <InfoRow label="Diagnóstico" value={p.diagnostico} />}
+          {!hidden.has("medicoDerivante") && <InfoRow label="Médico derivante" value={p.medicoDerivante} />}
           {!hidden.has("antecedentes") && <InfoRow label="Antecedentes" value={p.antecedentes} />}
+          {!hidden.has("antecedentes") &&
+            (p.antecedentesExtra || []).map((ant) => (
+              <InfoRow
+                key={ant.id}
+                label={`Antecedente ${ant.tipo || "adicional"}`}
+                value={ant.detalle}
+              />
+            ))}
+          {!hidden.has("actividadFisica") && <InfoRow label="Actividad física" value={p.actividadFisica} />}
           {!hidden.has("medicaciones") && <InfoRow label="Medicaciones" value={p.medicaciones} />}
           {!hidden.has("observaciones") && <InfoRow label="Observaciones" value={p.observaciones} />}
           <InfoRow label="Estado" value={<Badge estado={p.estado}>{p.estado}</Badge>} />
@@ -133,34 +156,108 @@ function EvolucionesTab({ evoluciones, onNueva, onEdit, onDelete }) {
   );
 }
 
-function TurnosTabPaciente({ turnos }) {
+function TurnosTabPaciente({ turnos, onChangeTurnoEstado }) {
+  const [mesFiltro, setMesFiltro] = useState("Todos");
+
+  const mesesDisponibles = useMemo(() => {
+    const set = new Set(turnos.map((t) => (t.fecha || "").slice(0, 7)).filter(Boolean));
+    return Array.from(set).sort((a, b) => b.localeCompare(a));
+  }, [turnos]);
+
+  const sortedTurnos = useMemo(() => {
+    return [...turnos]
+      .filter((t) => mesFiltro === "Todos" || (t.fecha || "").startsWith(mesFiltro))
+      .sort((a, b) => `${a.fecha} ${a.hora}`.localeCompare(`${b.fecha} ${b.hora}`));
+  }, [turnos, mesFiltro]);
+
+  const validos = sortedTurnos.filter(isTurnoValidoParaSesion).length;
+  const excluidos = sortedTurnos.length - validos;
+
   return (
-    <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
-      {turnos.map((t) => (
-        <div
-          key={t.id}
-          style={{
-            display: "flex",
-            justifyContent: "space-between",
-            alignItems: "center",
-            padding: "12px 16px",
-            background: C.surface,
-            border: `1px solid ${C.border}`,
-            borderRadius: 12,
-            flexWrap: "wrap",
-            gap: 8,
-          }}
-        >
-          <div>
-            <p style={{ margin: 0, fontWeight: 600, fontSize: 13.5, color: C.ink }}>
-              {fmtDate(t.fecha)} · {t.hora}
-            </p>
-            <p style={{ margin: 0, fontSize: 12.5, color: C.slate }}>{t.tipo}</p>
-          </div>
-          <Badge estado={t.estado}>{t.estado}</Badge>
+    <div>
+      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 14, flexWrap: "wrap", gap: 10 }}>
+        <div>
+          <h4 className="kf-display" style={{ margin: 0, fontSize: 15, color: C.ink, display: "flex", alignItems: "center", gap: 6 }}>
+            <CalendarDays size={16} color={C.primary} /> Turnos y fechas ({sortedTurnos.length})
+          </h4>
+          <p style={{ margin: "2px 0 0", fontSize: 12.5, color: C.slate }}>
+            <b>{validos}</b> {validos === 1 ? "sesión válida" : "sesiones válidas"} para facturación
+            {excluidos > 0 ? ` · ${excluidos} ausente/cancelado` : ""} · Marcar asistencia es opcional.
+          </p>
         </div>
-      ))}
-      {turnos.length === 0 && <EmptyPanel text="Sin turnos registrados para este paciente." />}
+
+        <select
+          value={mesFiltro}
+          onChange={(e) => setMesFiltro(e.target.value)}
+          style={{ ...inputStyle, width: "auto", minWidth: 165 }}
+        >
+          <option value="Todos">Todos los meses</option>
+          {mesesDisponibles.map((m) => (
+            <option key={m} value={m}>
+              Mes {m}
+            </option>
+          ))}
+        </select>
+      </div>
+
+      <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
+        {sortedTurnos.map((t) => {
+          const valido = isTurnoValidoParaSesion(t);
+          return (
+            <div
+              key={t.id}
+              style={{
+                display: "flex",
+                justifyContent: "space-between",
+                alignItems: "center",
+                padding: "12px 16px",
+                background: C.surface,
+                border: `1px solid ${C.border}`,
+                borderLeft: `4px solid ${valido ? C.primary : C.coral}`,
+                borderRadius: 12,
+                flexWrap: "wrap",
+                gap: 10,
+                opacity: t.estado === "Cancelado" ? 0.72 : 1,
+              }}
+            >
+              <div>
+                <p style={{ margin: 0, fontWeight: 700, fontSize: 13.5, color: C.ink }}>
+                  {fmtDateWithWeekday(t.fecha, true)} - {t.hora}
+                </p>
+                <p style={{ margin: "2px 0 0", fontSize: 12.5, color: C.slate }}>
+                  {t.tipo} ·{" "}
+                  <span style={{ color: valido ? C.primaryDark : C.coral, fontWeight: 600 }}>
+                    {valido ? "Cuenta como sesión" : "No cuenta por defecto"}
+                  </span>
+                </p>
+              </div>
+              <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
+                <Badge estado={t.estado}>{t.estado}</Badge>
+                {onChangeTurnoEstado && (
+                  <select
+                    aria-label="Cambiar estado del turno"
+                    value={t.estado}
+                    onChange={(e) => onChangeTurnoEstado(t.id, e.target.value)}
+                    style={{
+                      ...inputStyle,
+                      width: "auto",
+                      padding: "5px 9px",
+                      fontSize: 12,
+                    }}
+                  >
+                    <option value="Confirmado">Programado / Confirmado</option>
+                    <option value="Realizado">Asistió / Realizado</option>
+                    <option value="Pendiente">Pendiente</option>
+                    <option value="Ausente">Ausente</option>
+                    <option value="Cancelado">Cancelado</option>
+                  </select>
+                )}
+              </div>
+            </div>
+          );
+        })}
+        {sortedTurnos.length === 0 && <EmptyPanel text="Sin turnos registrados para este período." />}
+      </div>
     </div>
   );
 }
@@ -211,9 +308,17 @@ function FacturacionTabPaciente({ facturas, onNueva, onEdit, onDelete }) {
           >
             <div>
               <p style={{ margin: 0, fontWeight: 600, fontSize: 13.5, color: C.ink }}>
-                Mes {f.mes} · {f.sesiones} sesiones
+                Mes {f.mes} · {f.sesiones} {f.sesiones === 1 ? "sesión" : "sesiones"}
+                {f.valorSesion > 0 ? ` × ${fmtMoney(f.valorSesion)}` : ""}
               </p>
-              <p style={{ margin: 0, fontSize: 12.5, color: C.slate }}>{fmtMoney(f.importe)}</p>
+              <p style={{ margin: "2px 0 0", fontSize: 12.5, color: C.ink, fontWeight: 600 }}>
+                Total: {fmtMoney(f.importe)}
+              </p>
+              {f.fechasSesiones && (
+                <p style={{ margin: "2px 0 0", fontSize: 12, color: C.slate }}>
+                  Fechas: {f.fechasSesiones}
+                </p>
+              )}
             </div>
             <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
               <Badge estado={f.estado}>{f.estado}</Badge>
@@ -350,6 +455,7 @@ export function PatientDetail({
   onDeleteEvolucion,
   onSaveFactura,
   onDeleteFactura,
+  onChangeTurnoEstado,
   onAddDocumento,
   onDeleteDocumento,
   onDownloadDocumento,
@@ -467,7 +573,7 @@ export function PatientDetail({
               borderBottom: activeTab === t ? `2px solid ${C.primary}` : "2px solid transparent",
             }}
           >
-            {t}
+            {t === "Turnos" ? "Turnos / Fechas" : t}
           </button>
         ))}
       </div>
@@ -476,6 +582,7 @@ export function PatientDetail({
         <InfoGeneral
           p={patient}
           patientConfig={patientConfig}
+          validTurnosCount={countValidTurnos(turnos)}
           onUpdatePatient={onUpdatePatient}
           pushToast={pushToast}
         />
@@ -496,7 +603,9 @@ export function PatientDetail({
           onDelete={(evoId) => onDeleteEvolucion(patient.id, evoId)}
         />
       )}
-      {activeTab === "Turnos" && <TurnosTabPaciente turnos={turnos} />}
+      {activeTab === "Turnos" && (
+        <TurnosTabPaciente turnos={turnos} onChangeTurnoEstado={onChangeTurnoEstado} />
+      )}
       {activeTab === "Facturación" && (
         <FacturacionTabPaciente
           facturas={facturas}
@@ -561,6 +670,7 @@ export function PatientDetail({
         <FacturaFormModal
           initial={modalFactura.type === "editar" ? modalFactura.factura : null}
           pacientes={pacientes}
+          turnos={turnos}
           defaultPatientId={patient.id}
           onClose={() => setModalFactura(null)}
           onSave={async (fData) => {

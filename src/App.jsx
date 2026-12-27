@@ -15,7 +15,7 @@ import {
 } from "./data/mockData";
 import { C } from "./theme/tokens";
 import { Field, Modal, Toast } from "./components/ui";
-import { getTodayISO } from "./utils/formatters";
+import { getTodayISO, isTurnoValidoParaSesion } from "./utils/formatters";
 import { FontStyles } from "./components/FontStyles";
 import { Shell } from "./components/Shell";
 //import { Toast } from "./components/ui";
@@ -513,11 +513,30 @@ const [resetSaving, setResetSaving] = useState(false);
     pushToast("Evolución eliminada.");
   }
 
+  async function adjustPatientSessionsCount(pacienteId, delta) {
+    if (!pacienteId || !delta) return;
+    const target = pacientes.find((p) => p.id === pacienteId);
+    if (!target) return;
+    const nextCount = Math.max(0, Number(target.sesionesRealizadas || 0) + delta);
+    const updated = { ...target, sesionesRealizadas: nextCount };
+    if (sessionMode === "supabase") {
+      try {
+        const saved = await kinesysService.updatePatient(updated);
+        setPacientes((prev) => prev.map((x) => (x.id === saved.id ? saved : x)));
+      } catch {
+        setPacientes((prev) => prev.map((x) => (x.id === updated.id ? updated : x)));
+      }
+    } else {
+      setPacientes((prev) => prev.map((x) => (x.id === updated.id ? updated : x)));
+    }
+  }
+
   async function handleCreateTurno(tData) {
+    const estadoInicial = tData.estado || "Confirmado";
     if (sessionMode === "supabase") {
       const created = await kinesysService.createTurno(currentUser.id, {
         ...tData,
-        estado: "Confirmado",
+        estado: estadoInicial,
         googleSynced: googleCalendarConnected,
       });
       setTurnos((prev) => [...prev, created]);
@@ -527,20 +546,34 @@ const [resetSaving, setResetSaving] = useState(false);
         {
           id: `t${Date.now()}`,
           profesionalId: currentUser.id,
-          estado: "Confirmado",
+          estado: estadoInicial,
           googleSynced: googleCalendarConnected,
           ...tData,
         },
       ]);
     }
+    if (isTurnoValidoParaSesion({ estado: estadoInicial })) {
+      await adjustPatientSessionsCount(tData.pacienteId, 1);
+    }
     pushToast("Turno agendado.");
   }
 
   async function handleChangeTurnoEstado(id, nuevoEstado) {
+    const prevTurno = turnos.find((t) => t.id === id);
     if (sessionMode === "supabase") {
       await kinesysService.updateTurnoEstado(id, nuevoEstado);
     }
     setTurnos((prev) => prev.map((t) => (t.id === id ? { ...t, estado: nuevoEstado } : t)));
+
+    if (prevTurno) {
+      const eraValido = isTurnoValidoParaSesion(prevTurno);
+      const esValido = isTurnoValidoParaSesion({ estado: nuevoEstado });
+      if (eraValido && !esValido) {
+        await adjustPatientSessionsCount(prevTurno.pacienteId, -1);
+      } else if (!eraValido && esValido) {
+        await adjustPatientSessionsCount(prevTurno.pacienteId, 1);
+      }
+    }
     pushToast(`Turno marcado como ${nuevoEstado}.`);
   }
   async function handleUpdateRecoveredPassword(e) {
@@ -783,6 +816,7 @@ const [resetSaving, setResetSaving] = useState(false);
             onDeleteEvolucion={handleDeleteEvolucion}
             onSaveFactura={handleSaveFactura}
             onDeleteFactura={handleDeleteFactura}
+            onChangeTurnoEstado={handleChangeTurnoEstado}
             onAddDocumento={handleAddDocumento}
             onDeleteDocumento={handleDeleteDocumento}
             onDownloadDocumento={handleDownloadDocumento}
@@ -814,6 +848,7 @@ const [resetSaving, setResetSaving] = useState(false);
         {section === "facturacion" && currentUser.rol !== "superadmin" && (
           <FacturacionView
             pacientes={misPacientes}
+            turnos={misTurnos}
             facturas={misFacturas}
             obrasSociales={misObrasSociales}
             onSaveFactura={handleSaveFactura}
