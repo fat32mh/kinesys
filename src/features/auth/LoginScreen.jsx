@@ -351,6 +351,15 @@ export function LoginScreen({
                 <Shield size={14} color={C.purple} /> Demo SuperAdmin
               </button>
             )}
+            <p style={{ margin: "10px 0 0", fontSize: 12.5, color: C.slate }}>
+              ¿Consultas o querés solicitar acceso?{" "}
+              <a
+                href="mailto:hernandez0mariana0@gmail.com?subject=Consulta%20sobre%20Kinesys"
+                style={{ color: C.primary, fontWeight: 600, textDecoration: "none" }}
+              >
+                Escribinos por email
+              </a>
+            </p>
           </div>
         </div>
       </div>

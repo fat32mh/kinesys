@@ -10,6 +10,7 @@ import {
   LogOut,
   Megaphone,
   Menu,
+  MessageCircle,
   Receipt,
   Shield,
   Users,
@@ -17,11 +18,22 @@ import {
 } from "lucide-react";
 import { C } from "../theme/tokens";
 
+const SUPPORT_WHATSAPP_NUMBER =
+  (import.meta.env.VITE_SUPPORT_WHATSAPP || "549TU_NUMERO").replace(/\D/g, "") || "549TU_NUMERO";
+
 export function Shell({ section, setSection, currentUser, onLogout, globalAnnouncement, children }) {
   const [collapsed, setCollapsed] = useState(false);
   const [drawerOpen, setDrawerOpen] = useState(false);
 
   const isAdmin = currentUser?.rol === "superadmin";
+
+  const whatsappSupportUrl = useMemo(() => {
+    const who = currentUser?.nombre
+      ? `${currentUser.nombre}${currentUser.email ? ` (${currentUser.email})` : ""}`
+      : currentUser?.email || "profesional";
+    const text = `Hola! Soy ${who} y necesito ayuda con Kinesys.`;
+    return `https://wa.me/${SUPPORT_WHATSAPP_NUMBER}?text=${encodeURIComponent(text)}`;
+  }, [currentUser]);
 
   const navItems = useMemo(() => {
     if (isAdmin) {
@@ -129,6 +141,32 @@ export function Shell({ section, setSection, currentUser, onLogout, globalAnnoun
             {collapsed ? <ChevronRight size={17} /> : <ChevronLeft size={17} />}
             {!collapsed && "Contraer"}
           </button>
+          {!isAdmin && (
+            <a
+              href={whatsappSupportUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              title="Soporte por WhatsApp"
+              className="kf-focus"
+              style={{
+                display: "flex",
+                alignItems: "center",
+                gap: 11,
+                width: "100%",
+                padding: "9px 12px",
+                borderRadius: 10,
+                background: C.primaryLight,
+                color: C.primaryDark,
+                textDecoration: "none",
+                fontSize: 13,
+                fontWeight: 600,
+                marginBottom: 4,
+              }}
+            >
+              <MessageCircle size={17} />
+              {!collapsed && "Soporte por WhatsApp"}
+            </a>
+          )}
           <button
             type="button"
             onClick={onLogout}
@@ -215,6 +253,30 @@ export function Shell({ section, setSection, currentUser, onLogout, globalAnnoun
                 );
               })}
             </nav>
+
+            {!isAdmin && (
+              <a
+                href={whatsappSupportUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                style={{
+                  display: "flex",
+                  alignItems: "center",
+                  gap: 10,
+                  width: "100%",
+                  padding: "10px 12px",
+                  borderRadius: 10,
+                  background: C.primaryLight,
+                  color: C.primaryDark,
+                  textDecoration: "none",
+                  fontSize: 13.5,
+                  fontWeight: 600,
+                  marginBottom: 8,
+                }}
+              >
+                <MessageCircle size={17} /> Soporte por WhatsApp
+              </a>
+            )}
 
             <button
               type="button"
