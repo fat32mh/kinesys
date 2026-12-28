@@ -1,7 +1,8 @@
 import { useMemo, useState } from "react";
-import { ChevronLeft, ChevronRight, Pencil, Plus, Trash2 } from "lucide-react";
+import { CalendarPlus, CalendarSync, ChevronLeft, ChevronRight, Download, ExternalLink, Pencil, Plus, Trash2 } from "lucide-react";
 import { C, inputStyle } from "../../theme/tokens";
 import { addDays, estadoStyle, fmtDateWithWeekday, getTodayISO, TODAY } from "../../utils/formatters";
+import { buildGoogleCalendarEventUrl, downloadTurnosIcs } from "../../utils/calendarExport";
 import { Field, Modal } from "../../components/ui";
 
 function getMondayISO(dateStr) {
@@ -114,6 +115,8 @@ export function TurnosView({
   const [refDate, setRefDate] = useState(TODAY);
   const [modalTurno, setModalTurno] = useState(null); // { mode: 'crear' | 'editar', turno?, fecha? }
   const [turnoToDelete, setTurnoToDelete] = useState(null);
+  const [modalSyncCalendar, setModalSyncCalendar] = useState(false);
+  const [syncScope, setSyncScope] = useState("vigentes"); // 'vigentes' | 'periodo' | 'todos'
 
   const days = useMemo(() => {
     if (vista === "Día") return [refDate];
@@ -147,6 +150,18 @@ export function TurnosView({
     return p ? `${p.nombre} ${p.apellido}` : "Paciente";
   }
 
+  const turnosParaSync = useMemo(() => {
+    const noCancelados = turnos.filter((t) => t.estado !== "Cancelado");
+    if (syncScope === "periodo") {
+      const daySet = new Set(days);
+      return noCancelados.filter((t) => daySet.has(t.fecha));
+    }
+    if (syncScope === "vigentes") {
+      return noCancelados.filter((t) => t.fecha >= TODAY);
+    }
+    return noCancelados;
+  }, [turnos, days, syncScope]);
+
   return (
     <div className="kf-anim">
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 14, flexWrap: "wrap", gap: 10 }}>
@@ -158,6 +173,27 @@ export function TurnosView({
         </div>
 
         <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+          <button
+            type="button"
+            onClick={() => setModalSyncCalendar(true)}
+            className="kf-focus"
+            style={{
+              display: "flex",
+              alignItems: "center",
+              gap: 6,
+              padding: "8px 13px",
+              borderRadius: 9,
+              border: `1px solid ${C.primary}`,
+              background: C.primaryLight,
+              color: C.primaryDark,
+              cursor: "pointer",
+              fontSize: 13,
+              fontWeight: 600,
+            }}
+          >
+            <CalendarSync size={15} /> Sincronizar Calendar
+          </button>
+
           {["Día", "Semana", "Mes"].map((v) => (
             <button
               key={v}
@@ -335,6 +371,15 @@ export function TurnosView({
                     <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 4 }}>
                       <span style={{ fontSize: 11.5, fontWeight: 700, color: estadoStyle(t.estado).fg }}>{t.hora}</span>
                       <div style={{ display: "flex", gap: 2 }}>
+                        <a
+                          href={buildGoogleCalendarEventUrl(t, pacientes.find((x) => x.id === t.pacienteId))}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          title="Agregar este turno a Google Calendar"
+                          style={{ color: C.primaryDark, cursor: "pointer", padding: 2, display: "flex" }}
+                        >
+                          <CalendarPlus size={12} />
+                        </a>
                         <button
                           type="button"
                           title="Editar turno"
@@ -396,6 +441,93 @@ export function TurnosView({
             setModalTurno(null);
           }}
         />
+      )}
+
+      {modalSyncCalendar && (
+        <Modal title="Sincronizar turnos con Google Calendar" onClose={() => setModalSyncCalendar(false)} width={500}>
+          <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
+            <p style={{ margin: 0, fontSize: 13.5, color: C.inkSoft, lineHeight: 1.55 }}>
+              Exportá todos tus turnos dados en un único archivo <b>.ics</b> compatible con <b>Google Calendar</b>, Apple Calendar y Outlook (sin duplicar turnos si volvés a sincronizar).
+            </p>
+
+            <Field label="¿Qué turnos querés sincronizar?">
+              <select style={inputStyle} value={syncScope} onChange={(e) => setSyncScope(e.target.value)}>
+                <option value="vigentes">Turnos vigentes desde hoy en adelante</option>
+                <option value="periodo">Solo los turnos del período visible ({periodLabel})</option>
+                <option value="todos">Todos los turnos activos registrados</option>
+              </select>
+            </Field>
+
+            <div
+              style={{
+                background: C.surfaceAlt,
+                border: `1px solid ${C.border}`,
+                borderRadius: 10,
+                padding: "12px 14px",
+                fontSize: 13,
+                color: C.inkSoft,
+                lineHeight: 1.6,
+              }}
+            >
+              <p style={{ margin: "0 0 6px", fontWeight: 700, color: C.ink }}>
+                Turnos listos para sincronizar: {turnosParaSync.length}
+              </p>
+              <p style={{ margin: 0, fontSize: 12.5 }}>
+                1. Hacé clic en <b>Descargar turnos (.ics)</b>.<br />
+                2. Abrí <b>Google Calendar (Importar)</b>, elegí el archivo descargado y tocá <b>Importar</b>.<br />
+                *(También podés agregar un turno puntual en 1 clic con el ícono de calendario de cada tarjeta).*
+              </p>
+            </div>
+
+            <div style={{ display: "flex", gap: 8, justifyContent: "flex-end", flexWrap: "wrap", marginTop: 4 }}>
+              <a
+                href="https://calendar.google.com/calendar/u/0/r/settings/export"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="kf-focus"
+                style={{
+                  display: "inline-flex",
+                  alignItems: "center",
+                  gap: 6,
+                  padding: "9px 14px",
+                  borderRadius: 9,
+                  border: `1px solid ${C.border}`,
+                  background: C.surface,
+                  color: C.inkSoft,
+                  textDecoration: "none",
+                  fontSize: 13,
+                  fontWeight: 600,
+                }}
+              >
+                <ExternalLink size={14} /> Abrir Google Calendar
+              </a>
+
+              <button
+                type="button"
+                disabled={turnosParaSync.length === 0}
+                onClick={() => {
+                  downloadTurnosIcs(turnosParaSync, pacientes, `turnos-kinesys-${TODAY}.ics`);
+                }}
+                className="kf-focus"
+                style={{
+                  display: "inline-flex",
+                  alignItems: "center",
+                  gap: 6,
+                  padding: "9px 16px",
+                  borderRadius: 9,
+                  border: "none",
+                  background: turnosParaSync.length === 0 ? C.borderStrong : C.primary,
+                  color: "#fff",
+                  cursor: turnosParaSync.length === 0 ? "not-allowed" : "pointer",
+                  fontSize: 13.5,
+                  fontWeight: 600,
+                }}
+              >
+                <Download size={15} /> Descargar turnos ({turnosParaSync.length})
+              </button>
+            </div>
+          </div>
+        </Modal>
       )}
 
       {turnoToDelete && (
