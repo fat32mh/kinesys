@@ -453,6 +453,28 @@ export const kinesysService = {
     return mapTurno(data);
   },
 
+  async updateTurno(t) {
+    const { data, error } = await supabase
+      .from("turnos")
+      .update({
+        paciente_id: t.pacienteId,
+        fecha: t.fecha,
+        hora: t.hora,
+        tipo: t.tipo || "Control",
+        estado: t.estado || "Confirmado",
+      })
+      .eq("id", t.id)
+      .select()
+      .single();
+    if (error) throw error;
+    return mapTurno(data);
+  },
+
+  async deleteTurno(id) {
+    const { error } = await supabase.from("turnos").delete().eq("id", id);
+    if (error) throw error;
+  },
+
   async createFactura(profesionalId, f) {
     const sesiones = Math.max(0, Number(f.sesiones || 0));
     const valorSesion = Math.max(0, Number(f.valorSesion || 0));

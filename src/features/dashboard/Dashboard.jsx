@@ -9,7 +9,7 @@ import {
   Users,
 } from "lucide-react";
 import { C } from "../../theme/tokens";
-import { fmtDate, fmtMoney, TODAY } from "../../utils/formatters";
+import { addDays, fmtDate, fmtMoney, isTurnoValidoParaSesion, TODAY } from "../../utils/formatters";
 import { Badge, MiniBars, StatCard } from "../../components/ui";
 
 export function Dashboard({ currentUser, pacientes, turnos, facturas, evolucionesCount, setSection, openPatient }) {
@@ -26,15 +26,16 @@ export function Dashboard({ currentUser, pacientes, turnos, facturas, evolucione
   const pendFactura = facturas.filter((f) => f.estado === "Pendiente");
   const montoPendiente = pendFactura.reduce((s, f) => s + f.importe, 0);
 
-  const week = [
-    { label: "L", v: 5 },
-    { label: "M", v: 8 },
-    { label: "M", v: 6 },
-    { label: "J", v: 9 },
-    { label: "V", v: 7 },
-    { label: "S", v: 3 },
-    { label: "D", v: 0 },
-  ];
+  const todayDate = new Date(`${TODAY}T12:00:00`);
+  const dayOfWeek = todayDate.getDay();
+  const mondayOffset = dayOfWeek === 0 ? -6 : 1 - dayOfWeek;
+  const weekLabels = ["L", "M", "X", "J", "V", "S", "D"];
+  const week = weekLabels.map((label, idx) => {
+    const iso = addDays(TODAY, mondayOffset + idx);
+    const v = turnos.filter((t) => t.fecha === iso && isTurnoValidoParaSesion(t)).length;
+    return { label, v };
+  });
+  const totalSemana = week.reduce((acc, d) => acc + d.v, 0);
 
   const firstName = currentUser?.nombre?.split(" ")[1] || currentUser?.nombre || "Profesional";
 
@@ -73,7 +74,7 @@ export function Dashboard({ currentUser, pacientes, turnos, facturas, evolucione
               Sesiones esta semana
             </h3>
             <span style={{ display: "flex", alignItems: "center", gap: 5, fontSize: 12.5, color: C.primary, fontWeight: 600 }}>
-              <TrendingUp size={14} /> Actividad semanal
+              <TrendingUp size={14} /> {totalSemana} {totalSemana === 1 ? "sesión" : "sesiones"} esta semana
             </span>
           </div>
           <MiniBars data={week} />

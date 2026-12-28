@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { lazy, Suspense, useCallback, useEffect, useMemo, useState } from "react";
 import { isSupabaseConfigured, supabase } from "./lib/supabase";
 import { kinesysService } from "./services/kinesysService";
 import { DEFAULT_PATIENT_CONFIG } from "./data/patientConfig";
@@ -13,7 +13,7 @@ import {
   TURNOS_INIT,
   USUARIOS_INIT,
 } from "./data/mockData";
-import { C } from "./theme/tokens";
+import { C, inputStyle } from "./theme/tokens";
 import { Field, Modal, Toast } from "./components/ui";
 import { getTodayISO, isTurnoValidoParaSesion } from "./utils/formatters";
 import { FontStyles } from "./components/FontStyles";
@@ -21,13 +21,24 @@ import { Shell } from "./components/Shell";
 //import { Toast } from "./components/ui";
 import { LoginScreen } from "./features/auth/LoginScreen";
 import { SubscriptionLockScreen } from "./features/auth/SubscriptionLockScreen";
-import { AdminView } from "./features/admin/AdminView";
 import { Dashboard } from "./features/dashboard/Dashboard";
 import { PatientsView } from "./features/patients/PatientsView";
-import { PatientDetail } from "./features/patients/PatientDetail";
-import { TurnosView } from "./features/turnos/TurnosView";
-import { FacturacionView } from "./features/facturacion/FacturacionView";
-import { InformesView } from "./features/informes/InformesView";
+
+const AdminView = lazy(() =>
+  import("./features/admin/AdminView").then((m) => ({ default: m.AdminView }))
+);
+const PatientDetail = lazy(() =>
+  import("./features/patients/PatientDetail").then((m) => ({ default: m.PatientDetail }))
+);
+const TurnosView = lazy(() =>
+  import("./features/turnos/TurnosView").then((m) => ({ default: m.TurnosView }))
+);
+const FacturacionView = lazy(() =>
+  import("./features/facturacion/FacturacionView").then((m) => ({ default: m.FacturacionView }))
+);
+const InformesView = lazy(() =>
+  import("./features/informes/InformesView").then((m) => ({ default: m.InformesView }))
+);
 
 export default function App() {
   //agregue yo estas 3 
@@ -61,7 +72,6 @@ const [resetSaving, setResetSaving] = useState(false);
     "Mantenimiento de servidor programado para el sábado a las 23:00hs."
   );
   const [toast, setToast] = useState("");
-  const [googleCalendarConnected, setGoogleCalendarConnected] = useState(true);
 
   const pushToast = useCallback((msg) => {
     setToast(msg);
@@ -568,7 +578,7 @@ const [resetSaving, setResetSaving] = useState(false);
       const created = await kinesysService.createTurno(currentUser.id, {
         ...tData,
         estado: estadoInicial,
-        googleSynced: googleCalendarConnected,
+        googleSynced: false,
       });
       setTurnos((prev) => [...prev, created]);
     } else {
@@ -578,7 +588,7 @@ const [resetSaving, setResetSaving] = useState(false);
           id: `t${Date.now()}`,
           profesionalId: currentUser.id,
           estado: estadoInicial,
-          googleSynced: googleCalendarConnected,
+          googleSynced: false,
           ...tData,
         },
       ]);
@@ -587,6 +597,39 @@ const [resetSaving, setResetSaving] = useState(false);
       await adjustPatientSessionsCount(tData.pacienteId, 1);
     }
     pushToast("Turno agendado.");
+  }
+
+  async function handleUpdateTurno(updated) {
+    const prevTurno = turnos.find((t) => t.id === updated.id);
+    if (sessionMode === "supabase") {
+      const saved = await kinesysService.updateTurno(updated);
+      setTurnos((prev) => prev.map((t) => (t.id === saved.id ? saved : t)));
+    } else {
+      setTurnos((prev) => prev.map((t) => (t.id === updated.id ? updated : t)));
+    }
+    if (prevTurno) {
+      const eraValido = isTurnoValidoParaSesion(prevTurno);
+      const esValido = isTurnoValidoParaSesion(updated);
+      if (prevTurno.pacienteId === updated.pacienteId) {
+        if (eraValido && !esValido) await adjustPatientSessionsCount(updated.pacienteId, -1);
+        else if (!eraValido && esValido) await adjustPatientSessionsCount(updated.pacienteId, 1);
+      } else {
+        if (eraValido) await adjustPatientSessionsCount(prevTurno.pacienteId, -1);
+        if (esValido) await adjustPatientSessionsCount(updated.pacienteId, 1);
+      }
+    }
+    pushToast("Turno actualizado.");
+  }
+
+  async function handleDeleteTurno(turno) {
+    if (sessionMode === "supabase") {
+      await kinesysService.deleteTurno(turno.id);
+    }
+    setTurnos((prev) => prev.filter((t) => t.id !== turno.id));
+    if (isTurnoValidoParaSesion(turno)) {
+      await adjustPatientSessionsCount(turno.pacienteId, -1);
+    }
+    pushToast("Turno eliminado.");
   }
 
   async function handleChangeTurnoEstado(id, nuevoEstado) {
@@ -774,6 +817,7 @@ const [resetSaving, setResetSaving] = useState(false);
         onLogout={handleLogout}
         globalAnnouncement={globalAnnouncement}
       >
+        <Suspense fallback={<div style={{ padding: 24, color: C.slate, fontSize: 13.5 }}>Cargando...</div>}>
         {section === "admin" && currentUser.rol === "superadmin" && (
           <AdminView
             usuarios={usuarios}
@@ -864,16 +908,9 @@ const [resetSaving, setResetSaving] = useState(false);
             pacientes={misPacientes}
             turnos={misTurnos}
             onCreateTurno={handleCreateTurno}
+            onUpdateTurno={handleUpdateTurno}
+            onDeleteTurno={handleDeleteTurno}
             onChangeTurnoEstado={handleChangeTurnoEstado}
-            googleCalendarConnected={googleCalendarConnected}
-            onToggleGoogleSync={() => {
-              setGoogleCalendarConnected((v) => !v);
-              pushToast(
-                googleCalendarConnected
-                  ? "Sincronización con Google Calendar desactivada."
-                  : "Google Calendar vinculado (modo demo)."
-              );
-            }}
           />
         )}
 
@@ -897,6 +934,7 @@ const [resetSaving, setResetSaving] = useState(false);
             pushToast={pushToast}
           />
         )}
+        </Suspense>
       </Shell>
       {showResetModal && (
   <Modal title="Nueva contraseña" onClose={() => setShowResetModal(false)} width={400}>

@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { lazy, Suspense, useMemo, useState } from "react";
 import {
   CalendarPlus,
   ClipboardList,
@@ -22,7 +22,10 @@ import { Badge, EmptyPanel, Field, IconBtn, Modal } from "../../components/ui";
 import { PatientFormModal } from "./PatientFormModal";
 import { EvolucionFormModal } from "./EvolucionFormModal";
 import { SesionesBadge } from "./SesionesControl";
-import { ImportPatientsModal } from "./ImportPatientsModal";
+
+const ImportPatientsModal = lazy(() =>
+  import("./ImportPatientsModal").then((m) => ({ default: m.ImportPatientsModal }))
+);
 
 function TurnoRapidoModal({ patient, onClose, onSave }) {
   const [f, setF] = useState({ fecha: getTodayISO(), hora: "10:00", tipo: "Control" });
@@ -418,12 +421,22 @@ export function PatientsView({
       )}
 
       {modal?.type === "importar" && (
-        <ImportPatientsModal
-          obrasSociales={obrasSociales}
-          patientConfig={patientConfig}
-          onClose={() => setModal(null)}
-          onConfirmImport={onImportPatients}
-        />
+        <Suspense
+          fallback={
+            <Modal title="Cargando importador..." onClose={() => setModal(null)} width={420}>
+              <p style={{ margin: 0, fontSize: 13.5, color: C.slate }}>
+                Preparando herramienta de importación Excel / CSV...
+              </p>
+            </Modal>
+          }
+        >
+          <ImportPatientsModal
+            obrasSociales={obrasSociales}
+            patientConfig={patientConfig}
+            onClose={() => setModal(null)}
+            onConfirmImport={onImportPatients}
+          />
+        </Suspense>
       )}
     </div>
   );
