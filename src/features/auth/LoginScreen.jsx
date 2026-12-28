@@ -10,6 +10,7 @@ export function LoginScreen({
   onResetPassword,
   onEnterDemoProfesional,
   onEnterDemoAdmin,
+  onBackToLanding,
 }) {
   const [modo, setModo] = useState("login");
   const [email, setEmail] = useState(isSupabaseConfigured ? "" : "pduarte@kinesys.app");
@@ -99,6 +100,24 @@ export function LoginScreen({
     <div className="kf-body kf-login-split" style={{ minHeight: "100vh", width: "100%", display: "flex", background: C.bg }}>
       <div style={{ flex: 1, display: "flex", flexDirection: "column", justifyContent: "center", alignItems: "center", padding: 24 }}>
         <div className="kf-anim" style={{ width: "100%", maxWidth: 390 }}>
+          {onBackToLanding && (
+            <button
+              type="button"
+              onClick={onBackToLanding}
+              style={{
+                border: "none",
+                background: "none",
+                padding: 0,
+                marginBottom: 14,
+                color: C.slate,
+                fontSize: 13,
+                fontWeight: 600,
+                cursor: "pointer",
+              }}
+            >
+              ← Volver al inicio
+            </button>
+          )}
           <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 24 }}>
             <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
               <div style={{ width: 38, height: 38, borderRadius: 10, background: C.primary, display: "flex", alignItems: "center", justifyContent: "center" }}>

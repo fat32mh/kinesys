@@ -19,6 +19,7 @@ import { getTodayISO, isTurnoValidoParaSesion } from "./utils/formatters";
 import { FontStyles } from "./components/FontStyles";
 import { Shell } from "./components/Shell";
 //import { Toast } from "./components/ui";
+import { LandingPage } from "./features/public/LandingPage";
 import { LoginScreen } from "./features/auth/LoginScreen";
 import { SubscriptionLockScreen } from "./features/auth/SubscriptionLockScreen";
 import { Dashboard } from "./features/dashboard/Dashboard";
@@ -48,6 +49,7 @@ const [resetSaving, setResetSaving] = useState(false);
 
   const [sessionMode, setSessionMode] = useState(isSupabaseConfigured ? "supabase" : "demo");
   const [authLoading, setAuthLoading] = useState(isSupabaseConfigured);
+  const [vistaPublica, setVistaPublica] = useState("landing"); // "landing" | "login"
 
   const [usuarios, setUsuarios] = useState(USUARIOS_INIT);
   const [currentUser, setCurrentUser] = useState(null);
@@ -263,6 +265,7 @@ const [resetSaving, setResetSaving] = useState(false);
     }
     setCurrentUser(null);
     setSelectedPatientId(null);
+    setVistaPublica("landing");
   }
 
   async function handleRefreshLockStatus() {
@@ -780,14 +783,22 @@ const [resetSaving, setResetSaving] = useState(false);
     return (
       <>
         <FontStyles />
-        <LoginScreen
-          isSupabaseConfigured={isSupabaseConfigured}
-          onLogin={handleLogin}
-          onRegister={handleRegister}
-          onResetPassword={handleResetPassword}
-          onEnterDemoProfesional={handleEnterDemoProfesional}
-          onEnterDemoAdmin={handleEnterDemoAdmin}
-        />
+        {vistaPublica === "landing" ? (
+          <LandingPage
+            onGoToLogin={() => setVistaPublica("login")}
+            onEnterDemoProfesional={handleEnterDemoProfesional}
+          />
+        ) : (
+          <LoginScreen
+            isSupabaseConfigured={isSupabaseConfigured}
+            onLogin={handleLogin}
+            onRegister={handleRegister}
+            onResetPassword={handleResetPassword}
+            onEnterDemoProfesional={handleEnterDemoProfesional}
+            onEnterDemoAdmin={handleEnterDemoAdmin}
+            onBackToLanding={() => setVistaPublica("landing")}
+          />
+        )}
         <Toast message={toast} />
       </>
     );

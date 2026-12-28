@@ -33,6 +33,10 @@ export function FontStyles() {
         .kf-login-brand { display: none !important; }
         .kf-modal-form-grid { grid-template-columns: 1fr !important; }
         .kf-table-container { overflow-x: auto !important; }
+        .kf-landing-hero { grid-template-columns: 1fr !important; }
+        .kf-landing-grid-3 { grid-template-columns: 1fr !important; }
+        .kf-landing-grid-2 { grid-template-columns: 1fr !important; }
+        .kf-landing-nav-links { display: none !important; }
       }
 
       @media (min-width: 769px) {
