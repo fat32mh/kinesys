@@ -5,8 +5,10 @@ import {
   CheckCircle2,
   ChevronLeft,
   ChevronRight,
+  PlusCircle,
   RotateCcw,
   SkipForward,
+  Trash2,
   Upload,
 } from "lucide-react";
 import { C, inputStyle } from "../../theme/tokens";
@@ -66,6 +68,29 @@ const COLUMN_ALIASES = {
   observaciones: ["observaciones", "notas", "comentarios"],
 };
 
+const EXTRA_ANTECEDENTE_PATTERNS = [
+  { match: "traumatolog", tipo: "Traumatológico" },
+  { match: "quirurg", tipo: "Quirúrgico" },
+  { match: "cirug", tipo: "Quirúrgico" },
+  { match: "patolog", tipo: "Patológico / Clínico" },
+  { match: "alergi", tipo: "Alergias" },
+  { match: "familiar", tipo: "Familiar" },
+  { match: "deportiv", tipo: "Deportivo" },
+];
+
+function detectarAntecedenteExtra(headerExcel) {
+  const norm = normalizarTexto(headerExcel);
+  if (!norm) return null;
+  for (const p of EXTRA_ANTECEDENTE_PATTERNS) {
+    if (norm.includes(p.match)) return p.tipo;
+  }
+  if (norm.startsWith("antecedente ") || norm.startsWith("antecedentes ")) {
+    const suf = headerExcel.trim().replace(/^antecedentes?\s+/i, "").trim();
+    if (suf) return suf.charAt(0).toUpperCase() + suf.slice(1);
+  }
+  return null;
+}
+
 function detectarCampo(headerExcel) {
   const norm = normalizarTexto(headerExcel);
   if (!norm) return null;
@@ -116,9 +141,15 @@ export function ImportPatientsModal({
 
         const headers = Object.keys(jsonRows[0]);
         const mapping = {};
+        const extraAntMapping = {};
         const ignoradas = [];
 
         headers.forEach((h) => {
+          const extraTipo = detectarAntecedenteExtra(h);
+          if (extraTipo) {
+            extraAntMapping[h] = extraTipo;
+            return;
+          }
           const campo = detectarCampo(h);
           if (campo && !Object.values(mapping).includes(campo)) {
             mapping[h] = campo;
@@ -176,6 +207,17 @@ export function ImportPatientsModal({
             }
           });
 
+          Object.entries(extraAntMapping).forEach(([excelCol, tipo], extraIdx) => {
+            const val = String(raw[excelCol] ?? "").trim();
+            if (val) {
+              paciente.antecedentesExtra.push({
+                id: `ant_imp_${idx}_${extraIdx}_${Date.now()}`,
+                tipo,
+                detalle: val,
+              });
+            }
+          });
+
           // Si solo vino "Nombre" con nombre y apellido juntos (ej: "Juan Perez")
           if (paciente.nombre && !paciente.apellido && paciente.nombre.includes(" ")) {
             const partes = paciente.nombre.split(/\s+/);
@@ -211,6 +253,32 @@ export function ImportPatientsModal({
   function updateCurrentCustom(fieldId, value) {
     if (!current) return;
     updateCurrent({ customData: { ...(current.customData || {}), [fieldId]: value } });
+  }
+
+  function handleAddCurrentAntecedente() {
+    if (!current) return;
+    updateCurrent({
+      antecedentesExtra: [
+        ...(current.antecedentesExtra || []),
+        { id: `ant_${Date.now()}_${Math.floor(Math.random() * 1000)}`, tipo: "Traumatológico", detalle: "" },
+      ],
+    });
+  }
+
+  function handleUpdateCurrentAntecedente(antId, patch) {
+    if (!current) return;
+    updateCurrent({
+      antecedentesExtra: (current.antecedentesExtra || []).map((a) =>
+        a.id === antId ? { ...a, ...patch } : a
+      ),
+    });
+  }
+
+  function handleRemoveCurrentAntecedente(antId) {
+    if (!current) return;
+    updateCurrent({
+      antecedentesExtra: (current.antecedentesExtra || []).filter((a) => a.id !== antId),
+    });
   }
 
   function handleOmitCurrent() {
@@ -261,8 +329,12 @@ export function ImportPatientsModal({
         const clean = { ...row };
         delete clean._tempId;
         delete clean._omitted;
+        const cleanedExtra = (clean.antecedentesExtra || [])
+          .map((a) => ({ ...a, tipo: (a.tipo || "").trim(), detalle: (a.detalle || "").trim() }))
+          .filter((a) => a.tipo || a.detalle);
         return {
           ...clean,
+          antecedentesExtra: cleanedExtra,
           sesionesAutorizadas: Math.max(0, Number(clean.sesionesAutorizadas || 0)),
           sesionesRealizadas: Math.max(0, Number(clean.sesionesRealizadas || 0)),
         };
@@ -660,13 +732,100 @@ export function ImportPatientsModal({
                     </Field>
                   )}
                   {!hidden.has("antecedentes") && (
-                    <Field label="Antecedentes">
+                    <div style={{ marginBottom: 14 }}>
+                      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 6, gap: 8 }}>
+                        <span style={{ fontSize: 12.5, fontWeight: 600, color: C.inkSoft }}>Antecedentes</span>
+                        <button
+                          type="button"
+                          onClick={handleAddCurrentAntecedente}
+                          style={{
+                            padding: "4px 10px",
+                            borderRadius: 8,
+                            border: `1px solid ${C.border}`,
+                            background: C.surfaceAlt,
+                            color: C.primary,
+                            fontSize: 12,
+                            fontWeight: 600,
+                            cursor: "pointer",
+                            display: "flex",
+                            alignItems: "center",
+                            gap: 4,
+                          }}
+                        >
+                          <PlusCircle size={13} /> Agregar antecedente
+                        </button>
+                      </div>
                       <textarea
                         style={{ ...inputStyle, minHeight: 48 }}
                         value={current.antecedentes}
                         onChange={(e) => updateCurrent({ antecedentes: e.target.value })}
+                        placeholder="Antecedentes generales..."
                       />
-                    </Field>
+
+                      <datalist id="tipos-antecedente-import">
+                        <option value="Traumatológico" />
+                        <option value="Quirúrgico" />
+                        <option value="Patológico / Clínico" />
+                        <option value="Alergias" />
+                        <option value="Familiar" />
+                        <option value="Deportivo" />
+                      </datalist>
+
+                      {(current.antecedentesExtra || []).length > 0 && (
+                        <div style={{ display: "flex", flexDirection: "column", gap: 8, marginTop: 10 }}>
+                          {(current.antecedentesExtra || []).map((ant) => (
+                            <div
+                              key={ant.id}
+                              style={{
+                                background: C.surfaceAlt,
+                                border: `1px solid ${C.border}`,
+                                borderRadius: 10,
+                                padding: 10,
+                                display: "flex",
+                                flexDirection: "column",
+                                gap: 8,
+                              }}
+                            >
+                              <div style={{ display: "flex", gap: 8, alignItems: "center" }}>
+                                <input
+                                  list="tipos-antecedente-import"
+                                  style={{ ...inputStyle, flex: 1, padding: "7px 10px", fontSize: 13 }}
+                                  value={ant.tipo}
+                                  onChange={(e) => handleUpdateCurrentAntecedente(ant.id, { tipo: e.target.value })}
+                                  placeholder="Tipo (ej: Traumatológico, Quirúrgico...)"
+                                />
+                                <button
+                                  type="button"
+                                  title="Quitar antecedente"
+                                  onClick={() => handleRemoveCurrentAntecedente(ant.id)}
+                                  style={{
+                                    border: `1px solid ${C.border}`,
+                                    background: C.surface,
+                                    color: C.coral,
+                                    borderRadius: 8,
+                                    width: 32,
+                                    height: 32,
+                                    display: "flex",
+                                    alignItems: "center",
+                                    justifyContent: "center",
+                                    cursor: "pointer",
+                                    flexShrink: 0,
+                                  }}
+                                >
+                                  <Trash2 size={14} />
+                                </button>
+                              </div>
+                              <textarea
+                                style={{ ...inputStyle, minHeight: 44, padding: "7px 10px", fontSize: 13 }}
+                                value={ant.detalle}
+                                onChange={(e) => handleUpdateCurrentAntecedente(ant.id, { detalle: e.target.value })}
+                                placeholder="Detalle del antecedente..."
+                              />
+                            </div>
+                          ))}
+                        </div>
+                      )}
+                    </div>
                   )}
                   {!hidden.has("actividadFisica") && (
                     <Field label="Actividad física">

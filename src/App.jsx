@@ -180,7 +180,7 @@ const [resetSaving, setResetSaving] = useState(false);
     setSection(user.rol === "superadmin" ? "admin" : "dashboard");
   }
 
-  async function handleRegister({ email, pass, nombre, especialidad, matricula }) {
+  async function handleRegister({ email, pass, nombre, especialidad, matricula, acceptedTermsAt }) {
     if (isSupabaseConfigured) {
       setSessionMode("supabase");
       const res = await kinesysService.signUp({
@@ -189,6 +189,7 @@ const [resetSaving, setResetSaving] = useState(false);
         nombre,
         especialidad,
         matricula,
+        acceptedTermsAt,
       });
       if (!res.session) {
         return { needsEmailConfirmation: true };
@@ -210,6 +211,7 @@ const [resetSaving, setResetSaving] = useState(false);
       estadoSuscripcion: "pendiente",
       vencimientoPago: "-",
       montoMensual: 25000,
+      acceptedTermsAt: acceptedTermsAt || new Date().toISOString(),
     };
     setUsuarios((prev) => [...prev, nuevo]);
     addLocalAuditLog(`Nuevo profesional registrado (en espera): ${nuevo.nombre} (${nuevo.email})`);

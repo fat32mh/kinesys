@@ -22,9 +22,10 @@ export function LoginScreen({
   const [loading, setLoading] = useState(false);
   const [modalForgot, setModalForgot] = useState(false);
   const [forgotEmail, setForgotEmail] = useState("");
-// Agregá estos 2 estados junto a forgotEmail:
-const [forgotLoading, setForgotLoading] = useState(false);
-const [forgotError, setForgotError] = useState("");
+  const [forgotLoading, setForgotLoading] = useState(false);
+  const [forgotError, setForgotError] = useState("");
+  const [acceptedTerms, setAcceptedTerms] = useState(false);
+  const [legalModal, setLegalModal] = useState(null); // 'terms' | 'privacy' | null
 
 
   async function handleSubmit(e) {
@@ -44,12 +45,17 @@ const [forgotError, setForgotError] = useState("");
           setErr("La contraseña debe tener al menos 6 caracteres.");
           return;
         }
+        if (!acceptedTerms) {
+          setErr("Debés aceptar los Términos y Condiciones y la Política de Privacidad para registrarte.");
+          return;
+        }
         const res = await onRegister({
           email: email.trim(),
           pass,
           nombre: nombre.trim(),
           especialidad: especialidad.trim() || "Kinesiólogo/a",
           matricula: matricula.trim() || "En trámite",
+          acceptedTermsAt: new Date().toISOString(),
         });
         if (res?.needsEmailConfirmation) {
           setInfoMsg(
@@ -227,6 +233,52 @@ const [forgotError, setForgotError] = useState("");
               </div>
             )}
 
+            {modo === "register" && (
+              <div
+                style={{
+                  background: C.surfaceAlt,
+                  border: `1px solid ${C.border}`,
+                  borderRadius: 10,
+                  padding: "10px 12px",
+                  marginBottom: 14,
+                }}
+              >
+                <label style={{ display: "flex", alignItems: "flex-start", gap: 9, cursor: "pointer", fontSize: 12.5, color: C.inkSoft, lineHeight: 1.45 }}>
+                  <input
+                    type="checkbox"
+                    checked={acceptedTerms}
+                    onChange={(e) => setAcceptedTerms(e.target.checked)}
+                    style={{ marginTop: 2, accentColor: C.primary, cursor: "pointer" }}
+                  />
+                  <span>
+                    Acepto los{" "}
+                    <button
+                      type="button"
+                      onClick={(e) => {
+                        e.preventDefault();
+                        setLegalModal("terms");
+                      }}
+                      style={{ border: "none", background: "none", padding: 0, color: C.primary, fontWeight: 700, cursor: "pointer", textDecoration: "underline", fontSize: 12.5 }}
+                    >
+                      Términos y Condiciones
+                    </button>{" "}
+                    y la{" "}
+                    <button
+                      type="button"
+                      onClick={(e) => {
+                        e.preventDefault();
+                        setLegalModal("privacy");
+                      }}
+                      style={{ border: "none", background: "none", padding: 0, color: C.primary, fontWeight: 700, cursor: "pointer", textDecoration: "underline", fontSize: 12.5 }}
+                    >
+                      Política de Privacidad
+                    </button>{" "}
+                    sobre el resguardo confidencial de datos de salud.
+                  </span>
+                </label>
+              </div>
+            )}
+
             {err && (
               <div style={{ color: C.coral, fontSize: 13, marginBottom: 12, display: "flex", gap: 6, alignItems: "center" }}>
                 <AlertCircle size={14} /> {err}
@@ -375,6 +427,67 @@ const [forgotError, setForgotError] = useState("");
 </button>
             </div>
           </form>
+        </Modal>
+      )}
+
+      {legalModal && (
+        <Modal
+          title={legalModal === "terms" ? "Términos y Condiciones de Uso — Kinesys" : "Política de Privacidad y Datos de Salud — Kinesys"}
+          onClose={() => setLegalModal(null)}
+          width={560}
+        >
+          <div style={{ fontSize: 13.5, color: C.inkSoft, lineHeight: 1.65, display: "flex", flexDirection: "column", gap: 10 }}>
+            {legalModal === "terms" ? (
+              <>
+                <p style={{ margin: 0 }}>
+                  <b>1. Objeto del servicio:</b> Kinesys es una plataforma digital de gestión clínica y administrativa destinada exclusivamente a profesionales habilitados de la salud (kinesiólogos, fisioterapeutas y áreas afines).
+                </p>
+                <p style={{ margin: 0 }}>
+                  <b>2. Responsabilidad profesional:</b> Cada profesional es titular y responsable legal de los datos clínicos, evoluciones, diagnósticos, órdenes médicas y documentación que cargue sobre sus pacientes, así como de contar con el consentimiento correspondiente.
+                </p>
+                <p style={{ margin: 0 }}>
+                  <b>3. Activación y suscripción:</b> Las cuentas nuevas permanecen en espera hasta su activación por la administración. La falta de pago o solicitud de baja podrá suspender temporalmente el acceso sin eliminar los registros de inmediato.
+                </p>
+                <p style={{ margin: 0 }}>
+                  <b>4. Uso seguro:</b> El profesional se compromete a mantener la confidencialidad de sus credenciales de acceso y a no compartir su cuenta con terceros no autorizados.
+                </p>
+              </>
+            ) : (
+              <>
+                <p style={{ margin: 0 }}>
+                  <b>1. Aislamiento estricto de historias clínicas:</b> Todos los registros de pacientes (datos personales, evoluciones, turnos, facturación, mapas de dolor y archivos) están aislados por profesional mediante políticas de seguridad a nivel de fila (RLS). Ningún otro profesional ni la administración de Kinesys accede a los datos clínicos privados de tus pacientes.
+                </p>
+                <p style={{ margin: 0 }}>
+                  <b>2. Marco legal (Ley 25.326 — Argentina):</b> Los datos sensibles de salud se almacenan con cifrado en tránsito (HTTPS/TLS) y en reposo, exclusivamente para brindar el servicio contratado por el profesional.
+                </p>
+                <p style={{ margin: 0 }}>
+                  <b>3. Datos administrativos:</b> La administración únicamente gestiona datos de la cuenta del profesional (nombre, email, matrícula y estado de suscripción) para soporte y control de acceso.
+                </p>
+                <p style={{ margin: 0 }}>
+                  <b>4. Derechos del titular:</b> El profesional puede exportar, rectificar o solicitar la eliminación de su cuenta y registros en cualquier momento.
+                </p>
+              </>
+            )}
+          </div>
+          <div style={{ display: "flex", justifyContent: "flex-end", gap: 10, marginTop: 18 }}>
+            <button
+              type="button"
+              onClick={() => setLegalModal(null)}
+              style={{ padding: "8px 14px", borderRadius: 9, border: `1px solid ${C.border}`, background: C.surface, cursor: "pointer", fontSize: 13 }}
+            >
+              Cerrar
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setAcceptedTerms(true);
+                setLegalModal(null);
+              }}
+              style={{ padding: "8px 16px", borderRadius: 9, border: "none", background: C.primary, color: "#fff", cursor: "pointer", fontSize: 13, fontWeight: 600 }}
+            >
+              Aceptar y continuar
+            </button>
+          </div>
         </Modal>
       )}
     </div>

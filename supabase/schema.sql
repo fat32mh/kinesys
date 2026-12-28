@@ -17,6 +17,7 @@ create table if not exists public.profiles (
   estado_suscripcion text not null default 'pendiente' check (estado_suscripcion in ('pendiente', 'activa', 'suspendida')),
   vencimiento_pago date,
   monto_mensual integer not null default 25000,
+  accepted_terms_at timestamptz,
   created_at timestamptz not null default now()
 );
 
@@ -67,7 +68,7 @@ as $$
 begin
   insert into public.profiles (
     id, email, nombre, especialidad, matricula,
-    rol, suscripcion_activa, estado_suscripcion, vencimiento_pago, monto_mensual
+    rol, suscripcion_activa, estado_suscripcion, vencimiento_pago, monto_mensual, accepted_terms_at
   )
   values (
     new.id,
@@ -79,7 +80,8 @@ begin
     false,
     'pendiente',
     null,
-    25000
+    25000,
+    coalesce((new.raw_user_meta_data->>'accepted_terms_at')::timestamptz, now())
   )
   on conflict (id) do nothing;
   return new;

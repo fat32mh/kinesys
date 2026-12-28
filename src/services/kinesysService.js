@@ -14,6 +14,7 @@ function mapProfile(row) {
     estadoSuscripcion: row.estado_suscripcion,
     vencimientoPago: row.vencimiento_pago || "-",
     montoMensual: row.monto_mensual ?? 25000,
+    acceptedTermsAt: row.accepted_terms_at || null,
     createdAt: row.created_at,
   };
 }
@@ -115,13 +116,13 @@ export const kinesysService = {
     return data;
   },
 
-  async signUp({ email, password, nombre, especialidad, matricula }) {
+  async signUp({ email, password, nombre, especialidad, matricula, acceptedTermsAt }) {
     const { data, error } = await supabase.auth.signUp({
       email,
       password,
       options: {
         emailRedirectTo: window.location.origin,
-        data: { nombre, especialidad, matricula },
+        data: { nombre, especialidad, matricula, accepted_terms_at: acceptedTermsAt || new Date().toISOString() },
       },
     });
     if (error) throw error;
