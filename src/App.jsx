@@ -451,6 +451,37 @@ const [resetSaving, setResetSaving] = useState(false);
     pushToast("Paciente creado con éxito.");
   }
 
+  async function handleImportPatients(lista) {
+    if (!Array.isArray(lista) || lista.length === 0) return;
+    const colores = [C.primary, C.blue, C.amber, C.purple];
+    if (sessionMode === "supabase") {
+      const creados = [];
+      for (let i = 0; i < lista.length; i++) {
+        const created = await kinesysService.createPatient(currentUser.id, {
+          ...lista[i],
+          avatarColor: colores[i % colores.length],
+        });
+        creados.push(created);
+      }
+      setPacientes((prev) => [...creados, ...prev]);
+    } else {
+      const nuevos = lista.map((item, idx) => ({
+        ...item,
+        profesionalId: currentUser.id,
+        id: `p${Date.now()}_${idx}`,
+        sesionesRealizadas: Math.max(0, Number(item.sesionesRealizadas || 0)),
+        sesionesAutorizadas: Math.max(0, Number(item.sesionesAutorizadas || 0)),
+        ultimaSesion: "-",
+        proximaSesion: "-",
+        avatarColor: colores[idx % colores.length],
+      }));
+      setPacientes((prev) => [...nuevos, ...prev]);
+    }
+    pushToast(
+      `Se ${lista.length === 1 ? "importó 1 paciente" : `importaron ${lista.length} pacientes`} con éxito.`
+    );
+  }
+
   async function handleUpdatePatient(updated) {
     if (sessionMode === "supabase") {
       const saved = await kinesysService.updatePatient(updated);
@@ -779,6 +810,7 @@ const [resetSaving, setResetSaving] = useState(false);
           <PatientsView
             pacientes={misPacientes}
             onCreatePatient={handleCreatePatient}
+            onImportPatients={handleImportPatients}
             onUpdatePatient={handleUpdatePatient}
             onDeletePatient={handleDeletePatient}
             obrasSociales={misObrasSociales}

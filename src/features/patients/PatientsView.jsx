@@ -3,6 +3,7 @@ import {
   CalendarPlus,
   ClipboardList,
   FilePlus2,
+  FileSpreadsheet,
   Filter,
   MapPin,
   Pencil,
@@ -21,6 +22,7 @@ import { Badge, EmptyPanel, Field, IconBtn, Modal } from "../../components/ui";
 import { PatientFormModal } from "./PatientFormModal";
 import { EvolucionFormModal } from "./EvolucionFormModal";
 import { SesionesBadge } from "./SesionesControl";
+import { ImportPatientsModal } from "./ImportPatientsModal";
 
 function TurnoRapidoModal({ patient, onClose, onSave }) {
   const [f, setF] = useState({ fecha: getTodayISO(), hora: "10:00", tipo: "Control" });
@@ -192,6 +194,7 @@ function PatientRow({ p, onOpen, onEdit, onDelete, onNuevaEvolucion, onNuevoTurn
 export function PatientsView({
   pacientes,
   onCreatePatient,
+  onImportPatients,
   onUpdatePatient,
   onDeletePatient,
   obrasSociales,
@@ -234,26 +237,49 @@ export function PatientsView({
           </p>
         </div>
 
-        <button
-          type="button"
-          onClick={() => setModal({ type: "nuevo" })}
-          className="kf-focus"
-          style={{
-            display: "flex",
-            alignItems: "center",
-            gap: 7,
-            background: C.primary,
-            color: "#fff",
-            border: "none",
-            padding: "10px 16px",
-            borderRadius: 10,
-            fontWeight: 600,
-            fontSize: 13.5,
-            cursor: "pointer",
-          }}
-        >
-          <Plus size={16} /> Nuevo paciente
-        </button>
+        <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+          <button
+            type="button"
+            onClick={() => setModal({ type: "importar" })}
+            className="kf-focus"
+            style={{
+              display: "flex",
+              alignItems: "center",
+              gap: 7,
+              background: C.surface,
+              color: C.primaryDark,
+              border: `1px solid ${C.border}`,
+              padding: "10px 14px",
+              borderRadius: 10,
+              fontWeight: 600,
+              fontSize: 13.5,
+              cursor: "pointer",
+            }}
+          >
+            <FileSpreadsheet size={16} color={C.primary} /> Importar Excel / CSV
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setModal({ type: "nuevo" })}
+            className="kf-focus"
+            style={{
+              display: "flex",
+              alignItems: "center",
+              gap: 7,
+              background: C.primary,
+              color: "#fff",
+              border: "none",
+              padding: "10px 16px",
+              borderRadius: 10,
+              fontWeight: 600,
+              fontSize: 13.5,
+              cursor: "pointer",
+            }}
+          >
+            <Plus size={16} /> Nuevo paciente
+          </button>
+        </div>
       </div>
 
       <div style={{ display: "flex", gap: 10, margin: "18px 0 14px", flexWrap: "wrap" }}>
@@ -388,6 +414,15 @@ export function PatientsView({
             await onNuevoTurnoPaciente(modal.patient, turnoData);
             setModal(null);
           }}
+        />
+      )}
+
+      {modal?.type === "importar" && (
+        <ImportPatientsModal
+          obrasSociales={obrasSociales}
+          patientConfig={patientConfig}
+          onClose={() => setModal(null)}
+          onConfirmImport={onImportPatients}
         />
       )}
     </div>
