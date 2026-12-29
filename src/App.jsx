@@ -793,10 +793,13 @@ const [resetSaving, setResetSaving] = useState(false);
         {vistaPublica === "landing" ? (
           <LandingPage
             onGoToLogin={() => setVistaPublica("login")}
+            onGoToRegister={() => setVistaPublica("register")}
             onEnterDemoProfesional={handleEnterDemoProfesional}
           />
         ) : (
           <LoginScreen
+            key={vistaPublica}
+            initialMode={vistaPublica === "register" ? "register" : "login"}
             isSupabaseConfigured={isSupabaseConfigured}
             onLogin={handleLogin}
             onRegister={handleRegister}

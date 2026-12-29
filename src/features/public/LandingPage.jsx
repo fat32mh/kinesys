@@ -500,7 +500,7 @@ function BrowserPortalMockup() {
   );
 }
 
-export function LandingPage({ onGoToLogin, onEnterDemoProfesional }) {
+export function LandingPage({ onGoToLogin, onGoToRegister, onEnterDemoProfesional }) {
   const [openFaq, setOpenFaq] = useState(0);
 
   return (
@@ -574,17 +574,34 @@ export function LandingPage({ onGoToLogin, onEnterDemoProfesional }) {
               onClick={onGoToLogin}
               className="kf-focus"
               style={{
-                padding: "8px 14px",
+                padding: "8px 13px",
                 borderRadius: 9,
-                border: `1px solid ${C.borderStrong}`,
-                background: C.surface,
-                color: C.ink,
+                border: "none",
+                background: "transparent",
+                color: C.inkSoft,
                 fontSize: 13,
                 fontWeight: 600,
                 cursor: "pointer",
               }}
             >
               Iniciar Sesión
+            </button>
+            <button
+              type="button"
+              onClick={onGoToRegister}
+              className="kf-focus"
+              style={{
+                padding: "8px 14px",
+                borderRadius: 9,
+                border: `1px solid ${C.primary}`,
+                background: C.surface,
+                color: C.primaryDark,
+                fontSize: 13,
+                fontWeight: 600,
+                cursor: "pointer",
+              }}
+            >
+              Crear cuenta
             </button>
             <button
               type="button"
@@ -678,6 +695,27 @@ export function LandingPage({ onGoToLogin, onEnterDemoProfesional }) {
                 <Play size={15} /> Probar Demo
               </button>
 
+              <button
+                type="button"
+                onClick={onGoToRegister}
+                className="kf-focus"
+                style={{
+                  display: "inline-flex",
+                  alignItems: "center",
+                  gap: 8,
+                  padding: "13px 20px",
+                  borderRadius: 10,
+                  border: `1px solid ${C.primary}`,
+                  background: C.primaryLight,
+                  color: C.primaryDark,
+                  fontWeight: 700,
+                  fontSize: 14.5,
+                  cursor: "pointer",
+                }}
+              >
+                Crear cuenta
+              </button>
+
               <a
                 href="#contacto"
                 className="kf-focus"
@@ -685,7 +723,7 @@ export function LandingPage({ onGoToLogin, onEnterDemoProfesional }) {
                   display: "inline-flex",
                   alignItems: "center",
                   gap: 8,
-                  padding: "13px 20px",
+                  padding: "13px 18px",
                   borderRadius: 10,
                   border: `1px solid ${C.borderStrong}`,
                   background: C.surface,
@@ -1105,6 +1143,13 @@ export function LandingPage({ onGoToLogin, onEnterDemoProfesional }) {
               style={{ border: "none", background: "none", color: C.inkSoft, fontWeight: 600, cursor: "pointer", fontSize: 13 }}
             >
               Probar Demo
+            </button>
+            <button
+              type="button"
+              onClick={onGoToRegister}
+              style={{ border: "none", background: "none", color: C.inkSoft, fontWeight: 600, cursor: "pointer", fontSize: 13 }}
+            >
+              Crear cuenta
             </button>
             <button
               type="button"

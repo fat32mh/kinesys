@@ -1,10 +1,15 @@
 import { useState } from "react";
-import { Activity, AlertCircle, CheckCircle2, Mail, Shield } from "lucide-react";
+import { Activity, AlertCircle, CheckCircle2, CreditCard, Mail, Shield } from "lucide-react";
 import { C, inputStyle } from "../../theme/tokens";
 import { Field, Modal } from "../../components/ui";
 
+const SUPPORT_EMAIL =
+  (import.meta.env.VITE_SUPPORT_EMAIL || "").trim() || "hernandez0mariana0@gmail.com";
+const MERCADOPAGO_URL = (import.meta.env.VITE_MERCADOPAGO_URL || "").trim();
+
 export function LoginScreen({
   isSupabaseConfigured,
+  initialMode = "login",
   onLogin,
   onRegister,
   onResetPassword,
@@ -12,7 +17,7 @@ export function LoginScreen({
   onEnterDemoAdmin,
   onBackToLanding,
 }) {
-  const [modo, setModo] = useState("login");
+  const [modo, setModo] = useState(initialMode);
   const [email, setEmail] = useState(isSupabaseConfigured ? "" : "pduarte@kinesys.app");
   const [pass, setPass] = useState(isSupabaseConfigured ? "" : "123456");
   const [nombre, setNombre] = useState("");
@@ -20,6 +25,7 @@ export function LoginScreen({
   const [matricula, setMatricula] = useState("");
   const [err, setErr] = useState("");
   const [infoMsg, setInfoMsg] = useState("");
+  const [registeredInfo, setRegisteredInfo] = useState(null);
   const [loading, setLoading] = useState(false);
   const [modalForgot, setModalForgot] = useState(false);
   const [forgotEmail, setForgotEmail] = useState("");
@@ -59,9 +65,8 @@ export function LoginScreen({
           acceptedTermsAt: new Date().toISOString(),
         });
         if (res?.needsEmailConfirmation) {
-          setInfoMsg(
-            "Cuenta creada. Revisá tu email para confirmar el correo; luego quedará en espera hasta que el administrador la active."
-          );
+          setRegisteredInfo({ nombre: nombre.trim(), email: email.trim() });
+          setInfoMsg("");
           setModo("login");
         }
       }
@@ -194,6 +199,76 @@ export function LoginScreen({
               ? "Ingresá a tu portal para gestionar pacientes e historia clínica."
               : "Creá tu cuenta. Luego de validar tu email quedará en espera de activación."}
           </p>
+
+          {registeredInfo && (
+            <div
+              className="kf-anim"
+              style={{
+                background: C.surface,
+                border: `1.5px solid ${C.primary}`,
+                borderRadius: 14,
+                padding: 16,
+                marginBottom: 18,
+                boxShadow: "0 10px 26px rgba(15, 107, 92, 0.10)",
+              }}
+            >
+              <div style={{ display: "flex", alignItems: "center", gap: 8, color: C.primaryDark, fontWeight: 700, fontSize: 14.5, marginBottom: 6 }}>
+                <CheckCircle2 size={18} color={C.primary} />
+                ¡Cuenta creada con éxito!
+              </div>
+              <p style={{ margin: "0 0 10px", fontSize: 13, color: C.inkSoft, lineHeight: 1.55 }}>
+                Te enviamos un correo a <b>{registeredInfo.email}</b> para confirmar tu dirección.
+              </p>
+              <p style={{ margin: "0 0 12px", fontSize: 13, color: C.inkSoft, lineHeight: 1.55 }}>
+                Si no tenés dudas y ya querés comenzar a usar <b>Kinesys</b>, podés abonar tu suscripción directamente y en <b>menos de 24 horas</b> tendrás tu cuenta habilitada. Si preferís hacernos una consulta previa, escribinos por email.
+              </p>
+              <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+                {MERCADOPAGO_URL && (
+                  <a
+                    href={MERCADOPAGO_URL}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    style={{
+                      display: "inline-flex",
+                      alignItems: "center",
+                      justifyContent: "center",
+                      gap: 7,
+                      padding: "10px 14px",
+                      borderRadius: 9,
+                      background: C.primary,
+                      color: "#fff",
+                      fontWeight: 600,
+                      fontSize: 13.5,
+                      textDecoration: "none",
+                    }}
+                  >
+                    <CreditCard size={15} /> Abonar suscripción con Mercado Pago
+                  </a>
+                )}
+                <a
+                  href={`mailto:${SUPPORT_EMAIL}?subject=${encodeURIComponent(
+                    `Consulta sobre activación de cuenta - ${registeredInfo.nombre}`
+                  )}`}
+                  style={{
+                    display: "inline-flex",
+                    alignItems: "center",
+                    justifyContent: "center",
+                    gap: 7,
+                    padding: "9px 14px",
+                    borderRadius: 9,
+                    border: `1px solid ${C.border}`,
+                    background: C.surfaceAlt,
+                    color: C.ink,
+                    fontWeight: 600,
+                    fontSize: 12.5,
+                    textDecoration: "none",
+                  }}
+                >
+                  <Mail size={14} color={C.primary} /> Consultar a {SUPPORT_EMAIL}
+                </a>
+              </div>
+            </div>
+          )}
 
           {infoMsg && (
             <div
