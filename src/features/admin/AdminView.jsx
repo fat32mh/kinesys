@@ -43,7 +43,14 @@ export function AdminView({
   const [newFieldType, setNewFieldType] = useState("text");
   const [newFieldOptions, setNewFieldOptions] = useState("");
 
-  const kinesiologos = usuarios.filter((u) => u.rol !== "superadmin");
+  const kinesiologos = usuarios
+    .filter((u) => u.rol !== "superadmin")
+    .sort((a, b) => {
+      const aPend = !a.suscripcionActiva && a.estadoSuscripcion === "pendiente" ? 0 : 1;
+      const bPend = !b.suscripcionActiva && b.estadoSuscripcion === "pendiente" ? 0 : 1;
+      return aPend - bPend;
+    });
+  const pendientes = kinesiologos.filter((u) => !u.suscripcionActiva && u.estadoSuscripcion === "pendiente").length;
   const activas = kinesiologos.filter((u) => u.suscripcionActiva).length;
   const inactivas = kinesiologos.length - activas;
   const ingresosEstimados = kinesiologos
@@ -125,6 +132,21 @@ export function AdminView({
               }}
             >
               {t.label}
+              {t.id === "usuarios" && pendientes > 0 && (
+                <span
+                  style={{
+                    marginLeft: 6,
+                    background: C.amberBg,
+                    color: C.amber,
+                    fontSize: 11,
+                    fontWeight: 700,
+                    padding: "1px 7px",
+                    borderRadius: 99,
+                  }}
+                >
+                  {pendientes} en espera
+                </span>
+              )}
             </button>
           ))}
         </div>
