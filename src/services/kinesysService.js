@@ -153,7 +153,7 @@ export const kinesysService = {
       .from("profiles")
       .select("*")
       .eq("id", userId)
-      .single();
+      .maybeSingle();
     if (error) throw error;
     return mapProfile(data);
   },
@@ -164,8 +164,15 @@ export const kinesysService = {
       .from("app_config")
       .select("*")
       .eq("id", "global")
-      .single();
+      .maybeSingle();
     if (error) throw error;
+    if (!data) {
+      return {
+        globalAnnouncement: "",
+        obrasSocialesGlobales: ["OSDE", "Swiss Medical", "IOMA", "PAMI", "Galeno", "Particular"],
+        patientConfig: normalizePatientConfig(null),
+      };
+    }
     return {
       globalAnnouncement: data.global_announcement || "",
       obrasSocialesGlobales: Array.isArray(data.obras_sociales_globales)

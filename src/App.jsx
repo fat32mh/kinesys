@@ -90,6 +90,13 @@ const [resetSaving, setResetSaving] = useState(false);
       kinesysService.fetchAppConfig(),
     ]);
 
+    if (!profile) {
+      await kinesysService.signOut();
+      setCurrentUser(null);
+      setSelectedPatientId(null);
+      throw new Error("Tu cuenta no tiene un perfil activo. Contactá a la administración.");
+    }
+
     setGlobalAnnouncement(cfg.globalAnnouncement);
     setObrasSocialesGlobales(cfg.obrasSocialesGlobales);
     setPatientConfig(cfg.patientConfig);

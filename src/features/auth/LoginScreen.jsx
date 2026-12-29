@@ -127,18 +127,20 @@ export function LoginScreen({
                 Kinesys
               </span>
             </div>
-            <span
-              style={{
-                fontSize: 11,
-                fontWeight: 600,
-                padding: "3px 9px",
-                borderRadius: 99,
-                background: isSupabaseConfigured ? C.primaryLight : C.amberBg,
-                color: isSupabaseConfigured ? C.primaryDark : C.amber,
-              }}
-            >
-              {isSupabaseConfigured ? "Supabase Live" : "Modo Demo Local"}
-            </span>
+            {!isSupabaseConfigured && (
+              <span
+                style={{
+                  fontSize: 11,
+                  fontWeight: 600,
+                  padding: "3px 9px",
+                  borderRadius: 99,
+                  background: C.amberBg,
+                  color: C.amber,
+                }}
+              >
+                Modo Demo Local
+              </span>
+            )}
           </div>
 
           <div style={{ display: "flex", background: C.surfaceAlt, padding: 4, borderRadius: 10, marginBottom: 22 }}>
