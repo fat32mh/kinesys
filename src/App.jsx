@@ -673,7 +673,10 @@ const [resetSaving, setResetSaving] = useState(false);
     await kinesysService.updatePassword(newPassword);
     setShowResetModal(false);
     setNewPassword("");
-    pushToast("Contraseña actualizada con éxito.");
+    if (!currentUser) {
+      setVistaPublica("login");
+    }
+    pushToast("Contraseña actualizada con éxito. Ya podés iniciar sesión.");
   } catch (err) {
     pushToast(err.message || "Error al actualizar la contraseña.");
   } finally {
@@ -786,6 +789,41 @@ const [resetSaving, setResetSaving] = useState(false);
     );
   }
 
+  const resetPasswordModal = showResetModal ? (
+    <Modal title="Nueva contraseña" onClose={() => setShowResetModal(false)} width={400}>
+      <form onSubmit={handleUpdateRecoveredPassword}>
+        <Field label="Ingresá tu nueva contraseña *">
+          <input
+            type="password"
+            required
+            minLength={6}
+            style={inputStyle}
+            value={newPassword}
+            onChange={(e) => setNewPassword(e.target.value)}
+            placeholder="Mínimo 6 caracteres"
+          />
+        </Field>
+        <button
+          type="submit"
+          disabled={resetSaving}
+          style={{
+            width: "100%",
+            padding: "10px 0",
+            borderRadius: 9,
+            border: "none",
+            background: C.primary,
+            color: "#fff",
+            fontWeight: 600,
+            cursor: resetSaving ? "wait" : "pointer",
+            marginTop: 8,
+          }}
+        >
+          {resetSaving ? "Guardando..." : "Guardar contraseña"}
+        </button>
+      </form>
+    </Modal>
+  ) : null;
+
   if (!currentUser) {
     return (
       <>
@@ -809,6 +847,7 @@ const [resetSaving, setResetSaving] = useState(false);
             onBackToLanding={() => setVistaPublica("landing")}
           />
         )}
+        {resetPasswordModal}
         <Toast message={toast} />
       </>
     );
@@ -823,6 +862,7 @@ const [resetSaving, setResetSaving] = useState(false);
           onRefreshStatus={handleRefreshLockStatus}
           onLogout={handleLogout}
         />
+        {resetPasswordModal}
         <Toast message={toast} />
       </>
     );
@@ -959,40 +999,7 @@ const [resetSaving, setResetSaving] = useState(false);
         )}
         </Suspense>
       </Shell>
-      {showResetModal && (
-  <Modal title="Nueva contraseña" onClose={() => setShowResetModal(false)} width={400}>
-    <form onSubmit={handleUpdateRecoveredPassword}>
-      <Field label="Ingresá tu nueva contraseña *">
-        <input
-          type="password"
-          required
-          minLength={6}
-          style={inputStyle}
-          value={newPassword}
-          onChange={(e) => setNewPassword(e.target.value)}
-          placeholder="Mínimo 6 caracteres"
-        />
-      </Field>
-      <button
-        type="submit"
-        disabled={resetSaving}
-        style={{
-          width: "100%",
-          padding: "10px 0",
-          borderRadius: 9,
-          border: "none",
-          background: C.primary,
-          color: "#fff",
-          fontWeight: 600,
-          cursor: resetSaving ? "wait" : "pointer",
-          marginTop: 8,
-        }}
-      >
-        {resetSaving ? "Guardando..." : "Guardar contraseña"}
-      </button>
-    </form>
-  </Modal>
-)}
+      {resetPasswordModal}
       <Toast message={toast} />
     </>
   );
